@@ -130,6 +130,41 @@ File.AppendAllText(logFixture,"[SOUNDTRACK] cannot play song 00000000\n[SOUNDTRA
 File.WriteAllText(logFixture,"rotated\n");Check(logTail.ReadNew(logFixture).Count==0,"Log truncation discards old events");
 File.AppendAllText(logFixture,$"[SOUNDTRACK] song 00000002: {songPath} (48000 Hz, 2 ch)");Check(logTail.ReadNew(logFixture).Count==0,"Partial event waits for complete line");File.AppendAllText(logFixture,"\n");Check(logTail.ReadNew(logFixture).Count==1,"Completed partial line emits once");
 passed+=await SyncTests.RunAsync(root,tools);
+var trax=new PlaylistService(Path.Combine(root,"trax-data"),runner,http,tools){GameRunningForTests=()=>false};
+var alpha=trax.CreatePlaylist("Áudio • teste"); var beta=trax.CreatePlaylist("Áudio • teste");
+trax.ImportLocalFiles(alpha.Id,[source,source]);trax.ImportLocalFiles(beta.Id,[source]);
+await trax.ProcessPlaylistAsync(alpha.Id);await trax.ProcessPlaylistAsync(beta.Id);
+string cfg=Path.Combine(root,"trax.toml");File.WriteAllText(cfg,"[graphics]\\nsoftbody = true\\n");
+var buildVersion=new Version(0,3,1);
+await trax.ActivatePlaylistAsync(alpha.Id,cfg,buildVersion);
+string traxRoot=await trax.PrepareGameLibraryAsync(alpha.Id,cfg,buildVersion);
+string firstName=trax.GetGameFolderName(alpha.Id),secondName=trax.GetGameFolderName(beta.Id);
+Check(firstName!=secondName && firstName.Length<=31 && Directory.GetDirectories(traxRoot).Length==2,"Two distinct native soundtracks, identical titles");
+Check(trax.GetActiveStatus(cfg).ConfigMatches && File.ReadAllText(cfg).Contains("softbody = true"),"Trax root recognized and graphics intact");
+File.WriteAllText(cfg,File.ReadAllText(cfg).Replace(firstName,secondName));
+Check(trax.SelectedGamePlaylist(cfg)==beta.Id,"TRAX remembers native X/A selection");
+var originalSettings=File.ReadAllBytes(cfg);
+trax.GameRunningForTests=()=>true;
+trax.RenamePlaylist(alpha.Id,"New edition");
+await trax.PublishGameLibraryAsync();
+Check(File.ReadAllBytes(cfg).SequenceEqual(originalSettings) && Directory.Exists(Path.Combine(traxRoot,firstName)),"Publishing retains open game files and settings");
+Check(trax.GetNowPlayingMap().Keys.Any(k=>k.StartsWith(traxRoot)),"Toast sees game library");
+trax.GameRunningForTests=()=>false;
+await trax.PrepareGameLibraryAsync(beta.Id,cfg,buildVersion);
+Check(!Directory.Exists(Path.Combine(traxRoot,firstName)) && Directory.GetDirectories(traxRoot).Length==2,"Closed game clears superseded managed version");
+var stopped=new CancellationToken(true);
+try{await trax.PublishGameLibraryAsync(stopped);throw new Exception("Expected cancellation");}catch(OperationCanceledException){}
+Check(File.Exists(source)&&Hash(source)==sourceHash,"Cancellation preserves original MP3");
+
+var broken=Path.Combine(traxRoot,"bad-receipt");
+Directory.CreateDirectory(broken);File.WriteAllText(Path.Combine(broken,".trax.json"),"{");
+Check(trax.SelectedGamePlaylist(cfg)==beta.Id && trax.GetNowPlayingMap().Count>0,"Broken foreign receipt does not break selection or notices");
+Directory.Move(broken,Path.Combine(root,"held-receipt"));
+var changed=Directory.GetFiles(Path.Combine(traxRoot,secondName),"*.mp3").Single();
+var bytes=File.ReadAllBytes(changed); bytes[0]^=1; File.WriteAllBytes(changed,bytes);
+bool rejectedCorruption=false;
+try{await trax.PublishGameLibraryAsync();}catch(IOException){rejectedCorruption=true;}
+Check(rejectedCorruption && Hash(source)==sourceHash,"Same-size MP3 corruption rejected, original preserved");
 Console.WriteLine($"SUCCESS {passed} synthetic checks. No real music, game configuration, credentials or network were used. Fixtures: {root}");
 
 sealed class FakeRunner:IToolRunner

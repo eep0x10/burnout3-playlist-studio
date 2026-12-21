@@ -4,7 +4,7 @@ Introduzida na versão **1.2.0**. O gerenciador prepara o áudio automaticamente
 
 ## Fluxo recomendado
 
-Na versão **1.2.1 ou mais recente**, o atalho integrado primeiro abre uma janela de sincronização e aguarda a atualização da playlist ativa. Só depois ele inicia o Takedawn e mantém o gerenciador minimizado para os avisos de música. Cancelar, falhar ou ficar com aplicação pendente impede a abertura do jogo. Uma resposta parcial pede confirmação antes de continuar com a seleção preservada. Se não houver playlist ativa, abra o gerenciador e escolha **Usar no jogo** primeiro.
+Na versão 1.4.0, o atalho sincroniza a seleção antes de iniciar o Takedawn. Se a biblioteca estiver vazia, você pode começar pelo F8. Cancelar interrompe a abertura. Uma resposta parcial exige confirmação. Se a sincronização falhar, o Studio pode oferecer a última playlist local verificada.
 
 O token Spotify opcional permanece somente na sessão da interface; ele não é transferido ao processo de preparação do atalho. Nesse caso, a consulta pública pode ser parcial e pedir confirmação. O atalho pode funcionar com o gerenciador já aberto, mas uma operação concorrente pode ocupar a biblioteca; aguarde sua conclusão e tente novamente. O sincronizador nunca fecha um Takedawn já aberto para aplicar alterações.
 
@@ -46,7 +46,7 @@ Se a playlist ativa ficar vazia ou for removida, a configuração da trilha cust
 
 ## Takedawn aberto e trabalho pendente
 
-A preparação pode acontecer com o Takedawn aberto, mas a pasta ativa, suas músicas em uso e a configuração do jogo não são trocadas durante essa sessão. A interface mostra a aplicação pendente. Com o jogo fechado, o gerenciador pode concluir o trabalho local pendente; **Atualizar** também permite tentar novamente. Nenhum jogo é aberto, fechado ou reiniciado pelo sincronizador.
+Com o Takedawn 0.3.1 aberto, o Studio publica as listas prontas em novas subpastas de `data/Trax/`, sem sobrescrever a pasta em reprodução. Use o [painel F8](../README.pt-BR.md#como-usar-o-painel-f8) e selecione a pasta pelo menu de áudio. A configuração automática e a limpeza das revisões antigas aguardam o jogo fechar. O limite do leitor é de 100 trilhas, 500 músicas por trilha e 20.000 entradas na árvore. Se atingir o limite durante a sessão, reabra pelo atalho para liberar revisões antigas.
 
 O atalho integrado continua abrindo o gerenciador minimizado e fechando-o ao sair do Takedawn. Esse encerramento cancela operações em andamento com limpeza; uma atualização remota incompleta não autoriza apagar músicas.
 
@@ -56,4 +56,4 @@ Feche o gerenciador e faça uma cópia da sua pasta `data` antes de atualizar. E
 
 ## English overview
 
-Import a playlist URL to retain its source. Imports and local edits prepare audio automatically. **Atualizar** refreshes that source; **Usar no jogo** chooses the active game soundtrack. Use **Fonte…** to link older libraries or supply an optional session-only authorized Spotify token. Complete source snapshots reconcile deletions/order; partial public Spotify responses never authorize absence-based deletion. Only owned managed files are cleaned up, never local originals. Game export changes are deferred while Takedawn is running; there is no closed-manager background service.
+Import a playlist URL to retain its source. Imports and local edits prepare audio automatically. **Atualizar** refreshes that source; **Usar no jogo** chooses the active game soundtrack. Use **Fonte…** to link older libraries or supply an optional session-only authorized Spotify token. Complete source snapshots reconcile deletions/order; partial public Spotify responses never authorize absence-based deletion. Only owned managed files are cleaned up, never local originals. F8 publishes new folders while the game runs. Select one through F1 → Audio → Custom music folder and confirm it in EA GAMES TRAX. Cleanup waits until the game closes.

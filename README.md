@@ -4,24 +4,48 @@
 
 [![Windows portable build](https://github.com/eep0x10/burnout3-playlist-studio/actions/workflows/build.yml/badge.svg)](https://github.com/eep0x10/burnout3-playlist-studio/actions/workflows/build.yml)
 
-A portable Windows playlist manager for **Burnout 3 Recomp / Takedawn**. Build a library from song names, YouTube links, public Spotify playlist metadata or local audio. Prepare MP3s, find available lyrics, edit tracks, and load one isolated playlist into the game.
+**Playlist Studio 1.4.0 • Windows x64 • Takedawn 0.3.1**
 
-[Português brasileiro](README.pt-BR.md) · [Download for Windows x64](https://github.com/eep0x10/burnout3-playlist-studio/releases/latest) · [Report an issue](https://github.com/eep0x10/burnout3-playlist-studio/issues)
+Press **F8** while playing Burnout 3 to create playlists, import links and watch MP3s finish downloading. Pick the soundtrack in the game's own **EA GAMES TRAX** menu.
 
-![Playlist library and player](docs/screenshots/library.png)
+[Download the portable ZIP](https://github.com/eep0x10/burnout3-playlist-studio/releases/latest) · [Português brasileiro](README.pt-BR.md) · [Sync guide](docs/SYNC.md) · [Updates](docs/UPDATES.md)
 
-The interface currently uses Brazilian Portuguese. Screenshots show original synthesized demo tracks; the download starts with an empty library.
+## From desktop to race
 
-## Quick start
+1. Extract the **entire ZIP** into a writable folder. Keep `Launch-Takedawn.vbs` beside `BurnoutPlaylistStudio.exe`. The .NET runtime is included.
+2. Open Studio, click **Criar atalho** (Create shortcut) and select your `Takedawn.exe`. To set a starting soundtrack while the game is closed, use **Nova playlist → Importar → Usar no jogo**.
+3. Launch **Takedawn + Playlist Studio** from your desktop. The shortcut syncs the selection before launch, starts Studio minimized and closes it when you exit. You can also start with an empty library.
 
-1. Download the portable ZIP from **Releases** and extract the entire folder somewhere writable.
-2. Run `BurnoutPlaylistStudio.exe`. No .NET installation or administrator account is required.
-3. Create a playlist with **Nova playlist**, then use **Importar** to add songs, links, a public Spotify playlist, CSV or local audio.
-4. Check titles and artists. **Escolher versão** lets you select a different YouTube match.
-5. Audio and available lyrics are prepared automatically after import. With Takedawn closed, use **Usar no jogo** to choose the active playlist. **Atualizar** refreshes a linked source and prepares its changes; there is no separate download button.
-6. For automatic selection, use **Takedawn 0.2.1 or later**. On **0.2.0**, select the custom soundtrack manually in **EA GAMES TRAX → X → A** each time you launch the game.
+## Using the F8 panel
 
-The first preparation downloads verified copies of **yt-dlp**, **FFmpeg/ffprobe**, and **Deno** from their upstream sources. These stay in the portable `tools/` folder. Downloads require internet and additional disk space.
+Pause the game and press **F8** with Takedawn in focus. Studio displays a companion window over the game. Opening it does not automatically pause a race.
+
+| 1 · Pick or create a playlist | 2 · Follow the download |
+| --- | --- |
+| ![F8 panel showing playlist selection and import controls](docs/screenshots/f8-panel.png) | ![F8 sync progress and cancel button](docs/screenshots/f8-sync.png) |
+| Choose **Nova playlist** (New playlist) or select an existing list at the top. **Importar link / MP3** opens the import dialog. | Paste a public YouTube or Spotify playlist URL, or choose local files. Downloads start automatically. |
+
+*The real Portuguese-language panel is shown with demo data outside the game. The ZIP ships with an empty library.*
+
+- **Atualizar** refreshes the linked source. Spotify supplies track names and artists. Studio looks for audio on YouTube, so recordings can differ. Incomplete listings preserve missing tracks.
+- **Usar no jogo** prepares a folder and displays its name. **Esc** or **F8** returns to the game. Reopen the panel to check progress.
+- **Remover playlist** asks for confirmation. Cleanup of files in use waits until the game closes. Use the full editor to reorder tracks, edit metadata or correct a match.
+
+### Switch soundtracks while playing
+
+**Already loaded** — Open **Driver Details → Settings → EA GAMES TRAX**. Press **X** to cycle through soundtracks and **A** to confirm.
+
+**New or changed playlist** — Open **F1 → Audio → Custom music folder**, enter `Trax` and choose the subfolder shown in the panel. Go up one level with `..` if you are already inside another playlist. Confirm **Use this folder**, return to the game and select the soundtrack with **X** and **A** in EA GAMES TRAX. The current song may finish before playback switches.
+
+**F8 missing?** Check that Studio is running and try windowed or borderless mode. Starting the game executable alone skips the launcher. Panel focus and race playback still need in-game validation.
+
+## Before each session
+
+![Prelaunch synchronization window using a demo service](docs/screenshots/prelaunch-sync.png)
+
+Import a playlist URL to keep its source linked. Use **Fonte…** for older lists. Initial setup downloads yt-dlp, FFmpeg, ffprobe and Deno into `tools/` and requires internet and spare disk space. Cancelling stops launch. Partial results require confirmation. If sync fails, Studio can offer to start with a verified local copy.
+
+On Takedawn 0.3.1 the shortcut publishes ready playlists under `data/Trax/`, one soundtrack per folder. Only the selected soundtrack plays. Older revisions remain available while the game uses them. Avoid editing exported MP3s directly because they can share storage with the cache. See [sync limits](docs/SYNC.md).
 
 ## Automatic program updates
 
@@ -30,36 +54,6 @@ In **1.3.0+**, Studio checks this repository's stable GitHub releases, verifies 
 Use **Atualizações** (Updates) in the footer to disable automatic updates, view status or **Verificar e instalar** (Check and install) manually. Offline errors do not block the editor. Program files are backed up and failed replacement attempts are rolled back when possible. [Behaviour and recovery](docs/UPDATES.md).
 
 ![Automatic-update preference and manual check, using a demonstration response without network](docs/screenshots/updates.png)
-
-## From shortcut to race: automatic synchronization
-
-Set up once: import the playlist URL, choose **Usar no jogo** with Takedawn closed, then click **Criar atalho** and select `Takedawn.exe`.
-
-After that, open **Takedawn + Playlist Studio** on your desktop:
-
-1. The synchronization window refreshes the active playlist's source.
-2. New songs are downloaded/prepared automatically, and launch waits for preparation to finish.
-3. Once ready, Takedawn starts and the manager stays minimized to display track notifications.
-4. Exiting the game closes the manager too.
-
-![Prelaunch synchronization window, captured with an isolated demonstration service](docs/screenshots/prelaunch-sync.png)
-
-*The actual window is shown using an isolated demonstration service: no game, personal library or real download. It demonstrates progress and cancellation, not in-game gameplay.*
-
-You do not need to open both apps or click **Atualizar** before each session. Cancellation/errors abort launch; partial lists require confirmation to continue with the preserved selection. If no playlist is active, choose **Usar no jogo** first. Starting `Takedawn.exe` directly bypasses preparation.
-
-## Synchronize YouTube and Spotify playlists
-
-**Since 1.2.1, the combined shortcut synchronizes the active playlist before starting Takedawn.** It shows progress, prepares changes, then starts the game and minimized manager. You do not need to click Update before playing. Cancellation/errors abort launch; partial lists require explicit confirmation to continue with the preserved selection.
-
-- Import the **playlist URL**, rather than individual video links, to retain its source.
-- After editing it on YouTube/Spotify, use the combined shortcut to synchronize before playing. **Atualizar** (Update) lets you prepare ahead of time without launching the game. New tracks are prepared automatically with available lyrics.
-- Complete source responses reconcile removals and order. Partial/error responses preserve missing tracks and show a warning instead of treating them as deleted.
-- Use **Fonte…** (Source) to link an old playlist whose origin was not saved. Manually added tracks remain independent.
-- Removing tracks/playlists cleans up their managed copies; original local imports and unknown/externally modified files are preserved. Cleanup limitations are reported.
-- Changing an active game export or deleting files in use is deferred while Takedawn is open. Importing a different playlist does not silently select it for the game; use **Usar no jogo**.
-
-**Atualizar** lets you refresh ahead of time without launching the game. The combined shortcut performs this step automatically; running `Takedawn.exe` directly bypasses it. No permanent background service is installed. Public Spotify embeds can be incomplete and do not authorize absence-based deletion. [Source access, Spotify and synchronization limits](docs/SYNC.md).
 
 ## Start and close together with Takedawn
 
@@ -103,15 +97,9 @@ This is an external, game-style notification, not a patch to the native HUD. It 
 
 ![Track notification preview with demonstration data, outside the game](docs/screenshots/now-playing-preview.png)
 
-## One active playlist
-
-Loading creates a separate, managed snapshot containing only the selected playlist's ready MP3s. Takedawn points directly to this folder, so other playlists in your library are excluded. Activation refuses empty or unfinished playlists instead of silently falling back to a different list.
-
-On supported versions, the app configures `custom_music_dir`, `custom_music_at_start = true`, and the textual `custom_music_soundtrack` name, with a backup of the previous settings. On older or unknown versions it reports manual selection clearly. You can still change the soundtrack inside the game; this is not a permanent lock. Movie/cutscene audio is not replaced.
-
-The app does not modify game ROMs or saves. Keep Takedawn closed while loading a new soundtrack, then restart Takedawn. Moving the portable folder requires loading the playlist again to update the game path.
-
 ## Manage your library
+
+![Library and player](docs/screenshots/library.png)
 
 - Create, rename and remove playlists; add/remove tracks and filter the list.
 - Reorder tracks with ↑ / ↓ and edit title, artist and album.
@@ -156,7 +144,7 @@ Official references: [custom music](https://github.com/xenophobentx/takedawn/blo
 
 ## Portable data and backups
 
-Move the EXE together with `data/` and `tools/`. Prepared audio, lyrics and library state live under `data/`; verified tool receipts live under `tools/`. Installed exports elsewhere do not move automatically.
+Move the EXE and `Launch-Takedawn.vbs` together with `data/` and `tools/`. Prepared audio, lyrics and library state live under `data/`; verified tool receipts live under `tools/`. Installed exports elsewhere do not move automatically.
 
 Settings are backed up before changes. Export reconciliation checks ownership and hashes, preserving unmanaged or manually changed files. Removing tracks/playlists cleans their owned managed audio, lyrics and obsolete exports; local originals are preserved. Active soundtrack changes and cleanup are deferred while Takedawn is running, with unfinished work retained for retry.
 
@@ -168,6 +156,8 @@ Requires Windows and **.NET SDK 10**:
 
 ```powershell
 dotnet run --project Tests/Burnout3.PlaylistStudio.Tests.csproj -c Release
+dotnet run --project AppTests -c Release
+dotnet run --project UpdaterTests -c Release
 ./build.ps1
 ```
 

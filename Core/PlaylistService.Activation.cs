@@ -124,6 +124,14 @@ public sealed partial class PlaylistService
             string? Value(string key){var matches=Regex.Matches(audio,@"(?m)^\s*"+key+@"\s*=\s*(?<v>[^\r\n]+)$");if(matches.Count!=1)return null;var line=matches[0].Groups["v"].Value.Trim();if(line.StartsWith('"')){try{return JsonSerializer.Deserialize<string>(line);}catch(JsonException){return null;}}if(line.StartsWith('\'')&&line.EndsWith('\''))return line[1..^1];return line;}
             string? dir=Value("custom_music_dir");match=dir!=null&&Path.GetFullPath(dir).Equals(Path.GetFullPath(active.MusicRoot),StringComparison.OrdinalIgnoreCase);
             if(active.AutomaticSupported)match=match&&Value("custom_music_at_start")=="true"&&Value("custom_music_soundtrack")==active.Soundtrack;
+            if(!match && dir!=null && Value("custom_music_at_start")=="true")
+            {
+                var folder=Published().FirstOrDefault(x=>x.Info.Id==active.PlaylistId &&
+                    (x.Path.Equals(Path.GetFullPath(dir),StringComparison.OrdinalIgnoreCase) ||
+                     (GameRoot.Equals(Path.GetFullPath(dir),StringComparison.OrdinalIgnoreCase) && x.Info.Folder==Value("custom_music_soundtrack"))));
+                match=folder.Info!=null && folder.Info.Songs.Select(s=>s.Id).SequenceEqual(active.TrackIds)
+                    && folder.Info.Songs.All(s=>active.AudioHashes.GetValueOrDefault(s.Id)==s.Hash);
+            }
         }
         catch(Exception ex)when(ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException){match=false;}
         Version.TryParse(active.InstalledVersion,out var version);

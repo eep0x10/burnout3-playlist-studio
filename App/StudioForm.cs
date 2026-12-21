@@ -5,7 +5,7 @@ using Burnout3.PlaylistStudio.Core;
 
 namespace Burnout3.PlaylistStudio.App;
 
-public sealed class StudioForm : Form
+public sealed partial class StudioForm : Form
 {
     private readonly PlaylistService service;
     private readonly string? gameConfigurationPath;
@@ -72,9 +72,9 @@ public sealed class StudioForm : Form
         if (enableSongNotice) { songNoticeEnabled.Checked = true; SaveUiPreferences(); }
         using (var stream = typeof(StudioForm).Assembly.GetManifestResourceStream("Studio.ico")) if (stream is not null) { using var source = new Icon(stream); studioIcon = (Icon)source.Clone(); Icon = studioIcon; }
         BuildLayout(); ConfigureGrid(); WireActions(); StudioTheme.Apply(this); BackColor = StudioTheme.Asphalt; import.BackColor = refreshPlaylist.BackColor = StudioTheme.Orange; import.ForeColor = refreshPlaylist.ForeColor = StudioTheme.Asphalt; play.BackColor = StudioTheme.Orange; play.ForeColor = StudioTheme.Asphalt;
-        Shown += (_, _) => { RefreshLibrary(); timer.Start(); pendingTimer.Start(); _ = UpdateSongWatcher(); InitializeUpdates(startMinimized); if (previewToast) BeginInvoke((Action)ShowNoticeDemonstration); };
+        Shown += (_, _) => { RefreshLibrary(); InitializeGamePanel(); timer.Start(); pendingTimer.Start(); _ = UpdateSongWatcher(); InitializeUpdates(startMinimized); if (previewToast) BeginInvoke((Action)ShowNoticeDemonstration); };
         FormClosing += (_, e) => { if (busy) { e.Cancel = true; closeAfterOperation = true; operation?.Cancel(); SetStatus("Cancelando a operação antes de fechar…"); } else if (!notificationCleanupReady) { e.Cancel = true; _ = StopNotificationsAndClose(); } };
-        FormClosed += (_, _) => { spotifyTokens.Clear(); updateTimer.Stop(); updateTimer.Dispose(); pendingTimer.Stop(); pendingTimer.Dispose(); timer.Stop(); timer.Dispose(); audio.Dispose(); operation?.Dispose(); songOverlay?.Dispose(); watcherGate.Dispose(); tips.Dispose(); studioIcon?.Dispose(); };
+        FormClosed += (_, _) => { gamePanelTimer.Stop(); gamePanelTimer.Dispose(); gamePanel?.Dispose(); spotifyTokens.Clear(); updateTimer.Stop(); updateTimer.Dispose(); pendingTimer.Stop(); pendingTimer.Dispose(); timer.Stop(); timer.Dispose(); audio.Dispose(); operation?.Dispose(); songOverlay?.Dispose(); watcherGate.Dispose(); tips.Dispose(); studioIcon?.Dispose(); };
         if (startMinimized) WindowState = FormWindowState.Minimized;
         ResumeLayout(true);
     }
@@ -116,7 +116,7 @@ public sealed class StudioForm : Form
     }
     private void WireActions()
     {
-        updates.Click += (_, _) => { if (updatesCoordinator is null) return; using var dialog = new UpdateSettingsDialog(updatesCoordinator, enabled => { automaticUpdates = enabled; SaveUiPreferences(); }); dialog.ShowDialog(this); };
+        updates.Click += (_, _) => { if (updatesCoordinator is null) return; using var dialog = new UpdateSettingsDialog(updatesCoordinator, enabled => { automaticUpdates = enabled; SaveUiPreferences(); }); dialog.ShowDialog(DialogOwner); };
         updateTimer.Tick += (_, _) => updatesCoordinator?.TryApply();
         createShortcut.Click += async (_, _) => await CreateTakedawnShortcut();
         songNoticeEnabled.CheckedChanged += async (_, _) => { if (!songNoticeEnabled.Checked) songOverlay?.CancelNotification(); SaveUiPreferences(); await UpdateSongWatcher(); };
@@ -124,9 +124,9 @@ public sealed class StudioForm : Form
         playlists.SelectedIndexChanged += (_, _) => { if (filling || playlists.SelectedItem is not PlaylistItem value) return; selectedPlaylist = value.Value.Id; selectedTrack = null; RefreshTracks(); };
         tracks.SelectionChanged += async (_, _) => { if (filling) return; selectedTrack = tracks.SelectedRows.Count > 0 ? tracks.SelectedRows[0].Tag as Guid? : null; await RefreshInspector(); UpdateActions(); };
         tracks.CellDoubleClick += (_, e) => { if (e.RowIndex >= 0) PlaySelected(); }; search.TextChanged += (_, _) => RefreshTracks();
-        create.Click += async (_, _) => { var name = TextPrompt.Ask(this, "Nova playlist", "Nome da playlist", ""); if (name is null) return; await Run("Criando playlist…", _ => Task.Run(() => { var value = service.CreatePlaylist(name); selectedPlaylist = value.Id; })); };
-        rename.Click += async (_, _) => { var item = CurrentPlaylist; if (item is null) return; var name = TextPrompt.Ask(this, "Renomear playlist", "Nome da playlist", item.Name); if (name is not null) await Run("Renomeando…", async token => { ReleaseAudioForPlaylist(item.Id); await Task.Run(() => service.RenamePlaylist(item.Id, name), token); await Synchronize(item.Id, false, token); }); };
-        delete.Click += async (_, _) => { var item = CurrentPlaylist; if (item is null) return; if (MessageBox.Show(this, $"Remover “{item.Name}” da biblioteca?\nOs MP3s e letras gerenciados pelo aplicativo serão apagados. Seus arquivos locais originais serão preservados. A limpeza no jogo será adiada enquanto ele estiver aberto.", "Remover playlist", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes) await Run("Removendo da biblioteca…", async token => { ReleaseAudioForPlaylist(item.Id); await Task.Run(() => service.DeletePlaylist(item.Id), token); spotifyTokens.Remove(item.Id); await FlushPendingChanges(token, "Playlist removida da biblioteca. "); }); };
+        create.Click += async (_, _) => await CreatePlaylist();
+        rename.Click += async (_, _) => { var item = CurrentPlaylist; if (item is null) return; var name = TextPrompt.Ask(DialogOwner, "Renomear playlist", "Nome da playlist", item.Name); if (name is not null) await Run("Renomeando…", async token => { ReleaseAudioForPlaylist(item.Id); await Task.Run(() => service.RenamePlaylist(item.Id, name), token); await Synchronize(item.Id, false, token); }); };
+        delete.Click += async (_, _) => await DeletePlaylist();
         import.Click += async (_, _) => await Import(); edit.Click += async (_, _) => await EditTrack(); remove.Click += async (_, _) => await RemoveSelectedTrack();
         up.Click += async (_, _) => await Reorder(-1); down.Click += async (_, _) => await Reorder(1);
         tools.Click += async (_, _) => await Run("Preparando ferramentas portáteis…", async token => { var result = await service.EnsureToolsAsync(Reporter(), token); SetStatus(result.Ready ? "Ferramentas prontas: yt-dlp, FFmpeg e runtime JavaScript local." : "Ferramentas pendentes: " + string.Join(", ", result.Missing)); });
@@ -137,10 +137,12 @@ public sealed class StudioForm : Form
         play.Click += (_, _) => { try { if (audio.HasTrack && playingTrack == CurrentTrack?.Id) { if (audio.IsPlaying) { audio.Pause(); play.Text = "▶"; } else { audio.Play(); play.Text = "Ⅱ"; } } else PlaySelected(); } catch (Exception ex) { SetStatus(ex.Message); } };
         previous.Click += (_, _) => Skip(-1); next.Click += (_, _) => Skip(1); volume.ValueChanged += (_, _) => { try { audio.Volume(volume.Value); } catch (Exception ex) { SetStatus(ex.Message); } };
         seek.Scroll += (_, _) => { try { if (audio.HasTrack) audio.Seek((int)((long)TransportLength() * seek.Value / 1000)); } catch (Exception ex) { SetStatus(ex.Message); } };
-        timer.Tick += (_, _) => TickAudio();
+        timer.Tick += (_, _) => { if (audio.HasTrack && (audio.IsPlaying || WindowState != FormWindowState.Minimized)) TickAudio(); };
         pendingTimer.Tick += async (_, _) => await RetryPendingChanges();
         tracks.KeyDown += async (_, e) => { if (e.KeyCode == Keys.Enter) { e.Handled = true; PlaySelected(); } else if (e.KeyCode == Keys.F2) { e.Handled = true; await EditTrack(); } };
     }
+    private async Task CreatePlaylist() { var name = TextPrompt.Ask(DialogOwner, "Nova playlist", "Nome da playlist", ""); if (name is null) return; await Run("Criando playlist…", _ => Task.Run(() => { var value = service.CreatePlaylist(name); selectedPlaylist = value.Id; })); }
+    private async Task DeletePlaylist() { var item = CurrentPlaylist; if (item is null) return; if (MessageBox.Show(DialogOwner, $"Remover “{item.Name}” da biblioteca?\nOs MP3s e letras gerenciados pelo aplicativo serão apagados. Seus arquivos locais originais serão preservados. A limpeza no jogo será adiada enquanto ele estiver aberto.", "Remover playlist", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes) await Run("Removendo da biblioteca…", async token => { ReleaseAudioForPlaylist(item.Id); await Task.Run(() => service.DeletePlaylist(item.Id), token); spotifyTokens.Remove(item.Id); await FlushPendingChanges(token, "Playlist removida da biblioteca. "); }); }
     private Playlist? CurrentPlaylist => library.Playlists.FirstOrDefault(x => x.Id == selectedPlaylist);
     private Track? CurrentTrack => CurrentPlaylist?.Tracks.FirstOrDefault(x => x.Id == selectedTrack);
     private void RefreshLibrary()
@@ -205,14 +207,14 @@ public sealed class StudioForm : Form
     }
     private IProgress<OperationProgress> Reporter()
     {
-        int revision = operationRevision;
-        return new Progress<OperationProgress>(value => { if (IsDisposed || !busy || revision != operationRevision) return; SetStatus(value.Message); if (value.Percent is double percent) { progress.Style = ProgressBarStyle.Continuous; progress.Value = Math.Clamp((int)percent, 0, 100); } else progress.Style = ProgressBarStyle.Marquee; library = service.GetLibrary(); foreach (DataGridViewRow row in tracks.Rows) if (row.Tag is Guid id && id == value.TrackId) { var item = CurrentPlaylist?.Tracks.FirstOrDefault(x => x.Id == id); if (item is not null) row.Cells[4].Value = Status(item.Status); } });
+        int revision = operationRevision; Guid? lastTrack = null; string? lastStage = null;
+        return new Progress<OperationProgress>(value => { if (IsDisposed || !busy || revision != operationRevision) return; SetStatus(value.Message); if (value.Percent is double percent) { progress.Style = ProgressBarStyle.Continuous; progress.Value = Math.Clamp((int)percent, 0, 100); } else progress.Style = ProgressBarStyle.Marquee; if (lastTrack == value.TrackId && lastStage == value.Stage) return; lastTrack = value.TrackId; lastStage = value.Stage; library = service.GetLibrary(); foreach (DataGridViewRow row in tracks.Rows) if (row.Tag is Guid id && id == value.TrackId) { var item = CurrentPlaylist?.Tracks.FirstOrDefault(x => x.Id == id); if (item is not null) row.Cells[4].Value = Status(item.Status); } });
     }
     private void SetStatus(string text) { jobText.Text = text.Replace('\r', ' ').Replace('\n', ' '); tips.SetToolTip(jobText, text); }
     private async Task Import()
     {
         if (CurrentPlaylist is not Playlist playlist) return;
-        using var dialog = new ImportDialog(lastImportMode, lastImportText, lastImportFiles); if (dialog.ShowDialog(this) != DialogResult.OK) return;
+        using var dialog = new ImportDialog(lastImportMode, lastImportText, lastImportFiles); if (dialog.ShowDialog(DialogOwner) != DialogResult.OK) return;
         lastImportMode = dialog.Mode; lastImportText = dialog.Input; lastImportFiles = dialog.Files;
         var mode = dialog.Mode; string input = dialog.Input; string[] localFiles = dialog.Files;
         await Run("Importando e preparando automaticamente…", async token =>
@@ -237,6 +239,7 @@ public sealed class StudioForm : Form
         var reporter = Reporter(); string? executable = takedawnExecutable;
         var result = await Task.Run(() => service.SyncPlaylistAsync(id, refreshRemote: refreshRemote, configPath: gameConfigurationPath, executablePath: executable, progress: reporter, cancellationToken: token, spotifyAccessToken: accessToken), token);
         SetStatus(prefix + result.Message);
+        if (GameRunning()) { await PublishForRunningGame(token); SetStatus(prefix + result.Message + " " + jobText.Text); }
         return result;
     }
     private async Task EnsureAutomaticTools(CancellationToken token)
@@ -247,7 +250,7 @@ public sealed class StudioForm : Form
     }
     private async Task RetryPendingChanges()
     {
-        if (busy || checkingPending || notificationClosing || IsDisposed || ModalWindowOpen) return;
+        if (busy || checkingPending || notificationClosing || IsDisposed || ModalWindowOpen || GameRunning()) return;
         checkingPending = true;
         try
         {
@@ -273,7 +276,7 @@ public sealed class StudioForm : Form
         if (CurrentPlaylist is not Playlist playlist || busy) return;
         spotifyTokens.TryGetValue(playlist.Id, out string? accessToken);
         using var dialog = new PlaylistSourceDialog(playlist.SourceUrl, accessToken);
-        if (dialog.ShowDialog(this) != DialogResult.OK) return;
+        if (dialog.ShowDialog(DialogOwner) != DialogResult.OK) return;
         string url = dialog.SourceUrl, tokenValue = dialog.AccessToken;
         await Run("Vinculando origem e atualizando…", async token =>
         {
@@ -288,30 +291,30 @@ public sealed class StudioForm : Form
         if (CurrentTrack is not Track track || CurrentPlaylist is not Playlist playlist || busy) return;
         string note = "Remover esta faixa? O MP3 e a letra gerenciados serão apagados; seu arquivo local original será preservado.";
         if (playlist.SourceKind != PlaylistSourceKind.None) note += "\n\nEla poderá reaparecer ao atualizar a origem. Para removê-la da origem, edite a playlist no YouTube/Spotify.";
-        if (MessageBox.Show(this, note, "Remover faixa", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+        if (MessageBox.Show(DialogOwner, note, "Remover faixa", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
         await Run("Removendo faixa e atualizando arquivos…", async token => { ReleaseAudioForPlaylist(playlist.Id); await Task.Run(() => service.RemoveTrack(playlist.Id, track.Id), token); await Synchronize(playlist.Id, false, token); });
     }
     private async Task EditTrack()
     {
         var item = CurrentTrack; if (busy || item is null || selectedPlaylist is not Guid id) return;
-        using var dialog = new MetadataDialog(item.Title, item.Artist, item.Album); if (dialog.ShowDialog(this) == DialogResult.OK) { string title = dialog.TrackTitle, artist = dialog.Artist, album = dialog.Album; await Run("Atualizando dados e preparando áudio…", async token => { ReleaseAudioForPlaylist(id); await Task.Run(() => service.UpdateTrack(id, item.Id, title, artist, album), token); await Synchronize(id, false, token); }); }
+        using var dialog = new MetadataDialog(item.Title, item.Artist, item.Album); if (dialog.ShowDialog(DialogOwner) == DialogResult.OK) { string title = dialog.TrackTitle, artist = dialog.Artist, album = dialog.Album; await Run("Atualizando dados e preparando áudio…", async token => { ReleaseAudioForPlaylist(id); await Task.Run(() => service.UpdateTrack(id, item.Id, title, artist, album), token); await Synchronize(id, false, token); }); }
     }
     private async Task Reorder(int delta) { var playlist = CurrentPlaylist; if (playlist is null || CurrentTrack is not Track track) return; int index = playlist.Tracks.FindIndex(x => x.Id == track.Id); int target = Math.Clamp(index + delta, 0, playlist.Tracks.Count - 1); if (target != index) await Run("Atualizando ordem…", async token => { ReleaseAudioForPlaylist(playlist.Id); await Task.Run(() => service.ReorderTrack(playlist.Id, track.Id, target), token); await Synchronize(playlist.Id, false, token); }); }
     private async Task ChooseVersion()
     {
         var track = CurrentTrack; if (track is null || selectedPlaylist is not Guid playlistId) return;
-        await Run("Buscando versões no YouTube…", async token => { await EnsureAutomaticTools(token); var matches = await service.SearchYouTubeAsync($"{track.Artist} {track.Title}", token); using var dialog = new CandidateDialog(matches); if (dialog.ShowDialog(this) == DialogResult.OK && dialog.Selected is { } candidate) { ReleaseAudioForPlaylist(playlistId); service.SelectCandidate(playlistId, track.Id, candidate); await Synchronize(playlistId, false, token); } });
+        await Run("Buscando versões no YouTube…", async token => { await EnsureAutomaticTools(token); var matches = await service.SearchYouTubeAsync($"{track.Artist} {track.Title}", token); using var dialog = new CandidateDialog(matches); if (dialog.ShowDialog(DialogOwner) == DialogResult.OK && dialog.Selected is { } candidate) { ReleaseAudioForPlaylist(playlistId); service.SelectCandidate(playlistId, track.Id, candidate); await Synchronize(playlistId, false, token); } });
     }
     private async Task ActivateSelected()
     {
         if (selectedPlaylist is not Guid id) return;
-        await Run("Preparando playlist para usar no jogo…", async token => { var synchronized = await Synchronize(id, false, token); token.ThrowIfCancellationRequested(); if (synchronized.AppliedToGame || synchronized.PendingActivation) return; if (!service.GetLibrary().Playlists.First(x => x.Id == id).Tracks.All(IsPrepared)) { SetStatus("Algumas faixas não ficaram prontas. Confira os erros e clique em Atualizar para tentar novamente."); return; } string? executable = takedawnExecutable; var result = await Task.Run(() => service.ActivatePlaylistAsync(id, gameConfigurationPath, null, token, executable), token); SetStatus(result.Message); });
+        await Run("Preparando playlist para usar no jogo…", async token => { var synchronized = await Synchronize(id, false, token); token.ThrowIfCancellationRequested(); if (GameRunning() || synchronized.AppliedToGame || synchronized.PendingActivation) return; if (!service.GetLibrary().Playlists.First(x => x.Id == id).Tracks.All(IsPrepared)) { SetStatus("Algumas faixas não ficaram prontas. Confira os erros e clique em Atualizar para tentar novamente."); return; } string? executable = takedawnExecutable; var result = await Task.Run(() => service.ActivatePlaylistAsync(id, gameConfigurationPath, null, token, executable), token); SetStatus(result.Message); });
     }
     private async Task LocateTakedawn()
     {
         using var dialog = new OpenFileDialog { Title = "Localizar Takedawn.exe — apenas identificar versão", Filter = "Executável do jogo|Takedawn.exe", CheckFileExists = true };
         if (takedawnExecutable is string current && File.Exists(current)) dialog.InitialDirectory = Path.GetDirectoryName(current);
-        if (dialog.ShowDialog(this) != DialogResult.OK) return;
+        if (dialog.ShowDialog(DialogOwner) != DialogResult.OK) return;
         if (!Path.GetFileName(dialog.FileName).Equals("Takedawn.exe", StringComparison.OrdinalIgnoreCase)) { SetStatus("Selecione o Takedawn.exe do jogo, não um instalador ou outro programa."); return; }
         takedawnExecutable = dialog.FileName; await RefreshActivation();
         if (SaveUiPreferences()) SetStatus(compatibility?.Message ?? "Executável selecionado; versão não identificada.");
@@ -321,14 +324,14 @@ public sealed class StudioForm : Form
         using var dialog = new OpenFileDialog { Title = "Criar atalho — selecione o Takedawn.exe do jogo", Filter = "Executável do jogo|Takedawn.exe", CheckFileExists = true, Multiselect = false };
         string? current = takedawnExecutable ?? compatibility?.ExecutablePath;
         if (current is not null && File.Exists(current)) { dialog.InitialDirectory = Path.GetDirectoryName(current); dialog.FileName = Path.GetFileName(current); }
-        if (dialog.ShowDialog(this) != DialogResult.OK) return;
+        if (dialog.ShowDialog(DialogOwner) != DialogResult.OK) return;
         try
         {
             string desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
             if (string.IsNullOrWhiteSpace(desktop)) throw new DirectoryNotFoundException("A Área de Trabalho deste usuário não foi encontrada.");
             string output = Path.Combine(desktop, "Takedawn + Playlist Studio.lnk");
             bool overwrite = File.Exists(output);
-            if (overwrite && MessageBox.Show(this, "Já existe Takedawn + Playlist Studio na Área de Trabalho. Substituir esse atalho?", "Substituir atalho", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+            if (overwrite && MessageBox.Show(DialogOwner, "Já existe Takedawn + Playlist Studio na Área de Trabalho. Substituir esse atalho?", "Substituir atalho", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
             string created = TakedawnShortcut.Create(dialog.FileName, AppContext.BaseDirectory, output, overwrite);
             takedawnExecutable = dialog.FileName;
             bool saved = SaveUiPreferences();
@@ -336,9 +339,9 @@ public sealed class StudioForm : Form
             string message = "Atalho criado em: " + created + "\n\nAo usá-lo, o gerenciador abrirá minimizado com o aviso de música habilitado e fechará junto com o jogo. Nenhum jogo foi iniciado agora.";
             if (!saved) message += "\n\nO atalho foi criado, mas a preferência do executável não pôde ser salva.";
             SetStatus(message);
-            MessageBox.Show(this, message, "Atalho criado", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(DialogOwner, message, "Atalho criado", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
-        catch (Exception ex) { SetStatus("Não foi possível criar o atalho: " + ex.Message); MessageBox.Show(this, ex.Message, "Não foi possível criar o atalho", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+        catch (Exception ex) { SetStatus("Não foi possível criar o atalho: " + ex.Message); MessageBox.Show(DialogOwner, ex.Message, "Não foi possível criar o atalho", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
     }
     private async Task RefreshActivation()
     {

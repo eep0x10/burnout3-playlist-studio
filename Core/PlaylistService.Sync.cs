@@ -164,6 +164,7 @@ public sealed partial class PlaylistService
                 if(DeleteIfOwned(deferred.Path,deferred.Hash,warnings,deferred.Root))State(d=>{d.DeferredFiles.RemoveAll(f=>f.Path.Equals(deferred.Path,StringComparison.OrdinalIgnoreCase));return 0;},true);
             }
             var snapshot=State(d=>(Removals:d.Removals.ToArray(),Exports:d.Exports.ToArray(),Active:d.Active,Deleted:d.DeletedPlaylists.ToHashSet()));
+            if(snapshot.Removals.Length>0||snapshot.Deleted.Count>0)PruneGameLibrary(removedOnly:true);
             foreach(var removal in snapshot.Removals)
             {
                 ct.ThrowIfCancellationRequested();

@@ -78,10 +78,13 @@ public sealed partial class PlaylistService
     }
     private async Task<ImportResult> ImportRemote(Guid id,string url,string?token,CancellationToken ct)
     {
-        var source=ParseSource(url);var listing=await FetchRemote(source.Url,token,ct);ct.ThrowIfCancellationRequested();
+        var source=ParseSource(url);
+        if(State(d=>Find(d,id).SourceUrl)==source.Url)
+            throw new InvalidOperationException("Essa origem já está vinculada. Use Atualizar para sincronizar sem duplicar faixas.");
+        var listing=await FetchRemote(source.Url,token,ct);ct.ThrowIfCancellationRequested();
         int added=State(d=>
         {
-            var p=Find(d,id);if(p.SourceUrl!=null&&p.SourceUrl!=source.Url)throw new InvalidOperationException("Playlist já vinculada a outra origem. Use Fonte para trocar explicitamente.");
+            var p=Find(d,id);if(p.SourceUrl!=null)throw new InvalidOperationException("Playlist já vinculada a outra origem. Use Fonte para trocar explicitamente.");
             if(p.Tracks.Count+listing.Tracks.Count>500)throw new ArgumentException("Importação ultrapassa500 faixas; biblioteca preservada.");
             p.SourceUrl=source.Url;p.SourceKind=source.Kind;p.LastSyncUtc=DateTime.UtcNow;p.LastSyncComplete=listing.Complete;p.SyncWarning=string.Join(" ",listing.Warnings);
             foreach(var item in listing.Tracks)p.Tracks.Add(NewRemote(item));if(d.Active?.PlaylistId==id)p.PendingActivation=true;return listing.Tracks.Count;

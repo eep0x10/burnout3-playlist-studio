@@ -276,11 +276,13 @@ public sealed partial class PlaylistService
                 if(keys.Length==1)lines[keys[0]]=pair.Key+" = "+pair.Value;else lines.Insert(end,pair.Key+" = "+pair.Value);
             }
         }
+        var updated=Encoding.UTF8.GetBytes(string.Join(newline,lines).TrimEnd()+newline);
+        if(exists && original.SequenceEqual(updated))return new(path,null,root);
         string? backup=null;Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 
         if(exists){if(!File.ReadAllBytes(path).SequenceEqual(original))throw new IOException("Configuração mudou durante a leitura.");backup=path+".playliststudio-"+DateTime.UtcNow.ToString("yyyyMMddHHmmssfff")+".bak";File.WriteAllBytes(backup,original);}
 
-        SafeFiles.Write(path,Encoding.UTF8.GetBytes(string.Join(newline,lines).TrimEnd()+newline),false);
+        EnsureTakedawnClosed();SafeFiles.Write(path,updated,false);
 
         return new(path,backup,root);
 

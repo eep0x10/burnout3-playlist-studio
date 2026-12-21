@@ -1,5 +1,13 @@
 # Verificação das versões
 
+## 1.4.0 — painel F8 e múltiplas trilhas
+
+- Windows x64 com .NET 10. Passaram 124 verificações do núcleo, 34 do aplicativo e 67 do atualizador. Os testes incluem duas playlists com o mesmo nome, seleção persistida, preservação da versão em uso, cancelamento, recibo inválido e detecção de MP3 alterado sem mudança de tamanho.
+- O painel foi renderizado em uma sessão de demonstração. Foram acionados os callbacks dos botões, os estados de progresso e cancelamento e os eventos de Esc e F8. As capturas mostram dados fictícios.
+- A preparação anterior à abertura do jogo terminou com código 0 em uma biblioteca isolada com 20 faixas. Uma consulta pública ao Spotify devolveu uma lista parcial.
+- O jogo permaneceu fechado. A captura da tecla com o jogo em primeiro plano, a exibição em tela cheia e a troca de áudio durante a corrida ainda não foram validadas em partida.
+
+
 ## 1.1.0 — aviso de faixa customizada
 
 Verificação em 12/11/2026. O jogo não foi aberto para esta implementação.

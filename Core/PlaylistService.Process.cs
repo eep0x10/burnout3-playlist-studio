@@ -19,7 +19,13 @@ public sealed partial class PlaylistService
             catch(IOException){throw new IOException("A biblioteca já está sendo processada por outra instância.");}
             State(d=>{foreach(var job in d.Jobs.Where(j=>j.Status is JobStatus.Running or JobStatus.Queued)){job.Status=JobStatus.Cancelled;job.Error="Operação interrompida anteriormente; retome manualmente.";job.FinishedUtc=DateTime.UtcNow;}return 0;},true);
             var tracks=State(d=>Find(d,playlistId).Tracks.Where(t=>trackId==null||t.Id==trackId).Select(t=>t.Id).ToArray());if(trackId!=null&&tracks.Length==0)throw new KeyNotFoundException("Faixa não encontrada.");
-            await EnsureToolsAsync(progress,token);
+            // Avoid launching tools and rewriting the entire jobs file for unchanged, complete tracks.
+            var ready=State(d=>Find(d,playlistId).Tracks.Where(t=>t.Status==TrackStatus.Downloaded &&
+                !t.MetadataDirty && t.DurationSeconds!=null && t.LyricsStatus is not (LyricsStatus.Pending or LyricsStatus.Failed) &&
+                t.ManagedHashes.ContainsKey(t.Id.ToString("N")+".mp3") && File.Exists(AudioPath(playlistId,t.Id))).Select(t=>t.Id).ToHashSet());
+            done=tracks.Count(ready.Contains);
+            tracks=tracks.Where(id=>!ready.Contains(id)).ToArray();
+            if(tracks.Length>0)await EnsureToolsAsync(progress,token);
             foreach(Guid id in tracks)
             {
                 if(token.IsCancellationRequested){cancelled++;break;}

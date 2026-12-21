@@ -23,7 +23,7 @@ public sealed class NowPlayingWatcher(PlaylistService service,TimeSpan? pollInte
     private async Task RunAsync(CancellationToken token)
     {
         using var linked=CancellationTokenSource.CreateLinkedTokenSource(token,stop.Token);
-        var detector=new StableTrackDetector();var tail=new NewSongLogTail();string? lastStatus=null;DateTime refresh=DateTime.MinValue;
+        var detector=new StableTrackDetector();var tail=new NewSongLogTail();string? lastStatus=null;DateTime refresh=DateTime.MinValue; (DateTime,DateTime)? lastStamp=null;
         IReadOnlyDictionary<string,TrackNotification> map=new Dictionary<string,TrackNotification>();
         void Status(bool available,string text){if(lastStatus==text)return;lastStatus=text;StatusChanged?.Invoke(this,new(available,text));}
         try
@@ -32,7 +32,12 @@ public sealed class NowPlayingWatcher(PlaylistService service,TimeSpan? pollInte
             {
                 try
                 {
-                    if(DateTime.UtcNow>=refresh){map=service.GetNowPlayingMap();refresh=DateTime.UtcNow.AddSeconds(3);}
+                    if(DateTime.UtcNow>=refresh)
+                    {
+                        var stamp=service.MapStamp();
+                        if(lastStamp!=stamp){map=service.GetNowPlayingMap();lastStamp=stamp;}
+                        refresh=DateTime.UtcNow.AddSeconds(3);
+                    }
                     string? path=logPath;
                     if(path==null)
                     {
@@ -114,11 +119,13 @@ internal sealed class NewSongLogTail
 
 public sealed partial class PlaylistService
 {
+    private string TraxDirectory => Path.Combine(DataDirectory,"Trax");
+    internal (DateTime,DateTime) MapStamp() => (File.GetLastWriteTimeUtc(libraryPath),Directory.GetLastWriteTimeUtc(TraxDirectory));
     internal IReadOnlyDictionary<string,TrackNotification> GetNowPlayingMap()
     {
         return State(d=>
         {
-            var map=new Dictionary<string,TrackNotification>(StringComparer.OrdinalIgnoreCase);var active=d.Active;if(active==null)return map;
+            var map=new Dictionary<string,TrackNotification>(StringComparer.OrdinalIgnoreCase);AddGameTracks(map);var active=d.Active;if(active==null)return map;
             var playlist=d.Playlists.FirstOrDefault(p=>p.Id==active.PlaylistId);if(playlist==null)return map;
             var manifest=ReadActiveManifest(active);
             foreach(var file in manifest.Files.Where(x=>x.Key.EndsWith(".mp3",StringComparison.OrdinalIgnoreCase)))

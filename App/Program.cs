@@ -25,7 +25,7 @@ internal static class Program
                 string game = Path.GetFullPath(args[syncBeforeGame + 1]);
                 if (!File.Exists(game) || !Path.GetFileName(game).Equals("Takedawn.exe", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("Selecione o Takedawn.exe existente do jogo para atualizar antes de iniciar.");
                 string configPath = Path.GetFullPath(config >= 0 && config + 1 < args.Length ? args[config + 1] : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Takedawn", "settings.toml"));
-                Environment.ExitCode = PrelaunchSync.Run(PrelaunchSync.CreateService(dataDirectory), configPath, game);
+                Environment.ExitCode = PrelaunchSync.Run(PrelaunchSync.CreateService(dataDirectory,configPath), configPath, game);
                 if (Environment.ExitCode == 0) PortableUpdateService.MarkGameLaunchIntent(AppContext.BaseDirectory);
                 return;
             }

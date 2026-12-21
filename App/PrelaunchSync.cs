@@ -27,26 +27,56 @@ public static class PrelaunchSync
 
     public static int Run(IPrelaunchSyncService service, string? configPath, string gameExecutable)
     {
+        // First use or all playlists removed: the game can still open and F8 can create one.
+        if(service is CoreService core && !core.IsGameRunning() && core.ActivePlaylistId==null)
+        {
+            core.FinishRemovals();
+            return 0;
+        }
         using var form = new ProgressWindow(service, configPath, gameExecutable);
         Application.Run(form);
         return form.ExitCode;
     }
 
-    internal static IPrelaunchSyncService CreateService(string dataDirectory) => new CoreService(dataDirectory);
+    internal static IPrelaunchSyncService CreateService(string dataDirectory,string? config=null) => new CoreService(dataDirectory,config);
 
-    private sealed class CoreService(string dataDirectory) : IPrelaunchSyncService
+    private sealed class CoreService(string dataDirectory,string? config) : IPrelaunchSyncService
     {
         private PlaylistService? library;
         private PlaylistService Service => library ??= new PlaylistService(dataDirectory);
-        public Guid? ActivePlaylistId => Service.GetLibrary().ActivePlaylistId;
+        public Guid? ActivePlaylistId => Service.SelectedGamePlaylist(config) ?? Service.GetLibrary().Playlists.FirstOrDefault(p=>p.Tracks.Count>0)?.Id;
+        public void FinishRemovals()
+        {
+            if(Service.HasPendingChanges)
+                Task.Run(()=>Service.RetryPendingChangesAsync(config)).GetAwaiter().GetResult();
+        }
+        public bool HasVerifiedFallback()
+        {
+            try
+            {
+                if(IsGameRunning() || config==null)return false;
+                var status=Service.GetActiveStatus(config);
+                return status.ConfigMatches && status.FilesReady && status.TrackCount>0 &&
+                    Service.VerifyGameSelection(config);
+            }
+            catch(Exception){return false;}
+        }
         public bool IsGameRunning()
         {
             var processes = Process.GetProcessesByName("Takedawn");
             try { return processes.Length != 0; }
             finally { foreach (var process in processes) process.Dispose(); }
         }
-        public Task<SyncResult> SyncAsync(Guid playlistId, string? configPath, string gameExecutable, IProgress<OperationProgress>? progress, CancellationToken cancellationToken)
-            => Service.SyncPlaylistAsync(playlistId, refreshRemote: true, configPath: configPath, executablePath: gameExecutable, progress: progress, cancellationToken: cancellationToken);
+        public async Task<SyncResult> SyncAsync(Guid playlistId, string? configPath, string gameExecutable, IProgress<OperationProgress>? progress, CancellationToken cancellationToken)
+        {
+            var version=Service.DetectTakedawn(gameExecutable).InstalledVersion;
+            var result=await Service.SyncPlaylistAsync(playlistId,true,configPath,gameExecutable,progress,cancellationToken);
+            if(result.Failed!=0 || version==null || version<new Version(0,3,1))return result;
+            if(!result.AppliedToGame)
+                await Service.ActivatePlaylistAsync(playlistId,configPath,version,cancellationToken,gameExecutable);
+            await Service.PrepareGameLibraryAsync(playlistId,configPath,version,cancellationToken);
+            return result with { AppliedToGame=true, PendingActivation=false };
+        }
     }
 
     private sealed class ProgressWindow : Form
@@ -95,6 +125,10 @@ public static class PrelaunchSync
                 catch (OperationCanceledException) { Finish(2); }
                 catch (Exception ex)
                 {
+                    if(service is CoreService core && await Task.Run(core.HasVerifiedFallback) &&
+                        MessageBox.Show(this, "Não foi possível atualizar. A última playlist local foi verificada. Abrir o jogo com ela?\\n\\n"+ex.Message,
+                            "Usar playlist local",MessageBoxButtons.YesNo,MessageBoxIcon.Warning)==DialogResult.Yes && !core.IsGameRunning())
+                    { Finish(0); return; }
                     finished = true; working = false; ExitCode = 1; progress.Style = ProgressBarStyle.Continuous; progress.Value = 0; status.Text = ex.Message; cancel.Text = "Fechar"; cancel.Enabled = true;
                 }
             };
