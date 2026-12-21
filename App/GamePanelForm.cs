@@ -12,6 +12,7 @@ internal sealed class GamePanelForm : Form
     private readonly ProgressBar progress = new() { Dock = DockStyle.Fill };
     private readonly List<Button> actions = [];
     private readonly Button cancel;
+    private readonly Button back;
     private bool filling;
     internal event Action<Guid>? Selected;
     internal event Action? ReturnToGame;
@@ -19,15 +20,16 @@ internal sealed class GamePanelForm : Form
     {
         SuspendLayout(); Text = "Playlist Studio · F8 / Esc para voltar";
         AutoScaleMode = AutoScaleMode.Dpi; AutoScaleDimensions = new SizeF(96, 96); Font = new Font("Segoe UI", 10);
-        ClientSize = new Size(510, 380); MinimumSize = new Size(440, 410);
+        ClientSize = new Size(510, 440); MinimumSize = new Size(526, 479);
         StartPosition = FormStartPosition.CenterScreen; FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false; MinimizeBox = false; ShowInTaskbar = false; KeyPreview = true;
-        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(16), RowCount = 6, ColumnCount = 1 };
+        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(16), RowCount = 7, ColumnCount = 1 };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         foreach (int height in new[] { 36, 38, 86 }) layout.RowStyles.Add(new RowStyle(SizeType.Absolute, height));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 24));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 58));
         layout.Controls.Add(StudioTheme.Caption("SUA MÚSICA NA PISTA", 15, true), 0, 0);
         layout.Controls.Add(selection, 0, 1);
         var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = true };
@@ -35,14 +37,43 @@ internal sealed class GamePanelForm : Form
         Add("Nova playlist", create); Add("Importar link / MP3", import); Add("Atualizar", refresh); Add("Remover playlist", remove); Add("Usar no jogo", use);
         layout.Controls.Add(buttons, 0, 2); layout.Controls.Add(status, 0, 3); layout.Controls.Add(progress, 0, 4);
         var footer = new FlowLayoutPanel { Dock = DockStyle.Fill };
-        cancel = new StudioButton { Text = "Cancelar operação", Size = new Size(160, 34) }; cancel.Click += (_, _) => cancelOperation(); footer.Controls.Add(cancel);
-        var back = new StudioButton { Text = "Voltar ao jogo · Esc", Size = new Size(220, 34) }; back.Click += (_, _) => ReturnToGame?.Invoke(); footer.Controls.Add(back);
+        cancel = new StudioButton { Text = "Cancelar operação", Size = new Size(160, 32), Margin = new Padding(1) }; cancel.Click += (_, _) => cancelOperation(); footer.Controls.Add(cancel);
+        back = new StudioButton { Text = "Voltar ao jogo · Esc / B", Size = new Size(220, 32), Margin = new Padding(1) }; back.Click += (_, _) => ReturnToGame?.Invoke(); footer.Controls.Add(back);
         layout.Controls.Add(footer, 0, 5); Controls.Add(layout); StudioTheme.Apply(this);
+        var legend = StudioTheme.Caption("Controle: segure Back/View + Y por 0,6 s no jogo.\nD-pad: navegar · A: confirmar · B: voltar\nLB/RB: playlist · X: usar no jogo", 9);
+        legend.AccessibleName = "Atalhos do controle";
+        layout.Controls.Add(legend, 0, 6);
+        selection.AccessibleName = "Playlist selecionada; LB e RB para trocar";
+        status.AccessibleName = "Status da operação";
         selection.SelectedIndexChanged += (_, _) => { if (!filling && selection.SelectedItem is Entry item) Selected?.Invoke(item.Id); };
         KeyDown += (_, e) => { if (e.KeyCode is Keys.Escape or Keys.F8) { e.SuppressKeyPress = true; ReturnToGame?.Invoke(); } };
         FormClosing += (_, e) => { if (e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; ReturnToGame?.Invoke(); } };
-        Shown += (_, _) => StudioTheme.DarkTitle(this);
+        Shown += (_, _) => { StudioTheme.DarkTitle(this); selection.Focus(); };
         ResumeLayout(true);
+    }
+    internal void HandlePadCommand(PanelCommand command)
+    {
+        if (command == PanelCommand.None) return;
+        if (command == PanelCommand.Return) { ReturnToGame?.Invoke(); return; }
+        if (command is PanelCommand.PreviousPlaylist or PanelCommand.NextPlaylist)
+        {
+            if (selection.Enabled && selection.Items.Count > 0)
+                selection.SelectedIndex = PanelController.MoveIndex(selection.SelectedIndex, selection.Items.Count, command == PanelCommand.NextPlaylist ? 1 : -1);
+            return;
+        }
+        if (command == PanelCommand.Apply) { if (actions[4].Enabled) actions[4].PerformClick(); return; }
+        var targets = new Control[] { selection }.Concat(actions).Concat(new[] { cancel, back }).Where(c => c.Enabled && c.Visible).ToArray();
+        int current = Array.FindIndex(targets, c => c.Focused);
+        if (command is PanelCommand.NextControl or PanelCommand.PreviousControl)
+        {
+            int next = PanelController.MoveIndex(current, targets.Length, command == PanelCommand.NextControl ? 1 : -1);
+            if (next >= 0) targets[next].Focus();
+        }
+        else if (command == PanelCommand.Confirm)
+        {
+            if (current >= 0 && targets[current] is Button button) button.PerformClick();
+            else if (selection.Focused && actions[4].Enabled) actions[4].Focus();
+        }
     }
     internal void UpdateState(IReadOnlyList<Playlist> playlists, Guid? selected, bool busy, string message, ProgressBarStyle style, int value)
     {
@@ -59,8 +90,10 @@ internal sealed class GamePanelForm : Form
 public sealed partial class StudioForm
 {
     private GamePanelForm? gamePanel;
-    private readonly System.Windows.Forms.Timer gamePanelTimer = new() { Interval = 100 };
+    private readonly System.Windows.Forms.Timer gamePanelTimer = new() { Interval = 40 };
     private bool f8Held;
+    private readonly PanelController panelController = new();
+    private readonly PanelXInput panelXInput = new();
     private IntPtr gamePanelReturnWindow;
     private IWin32Window DialogOwner => gamePanel is { Visible: true } ? gamePanel : this;
     private void InitializeGamePanel() { gamePanelTimer.Tick += (_, _) => PollGamePanel(); gamePanelTimer.Start(); }
@@ -86,12 +119,24 @@ public sealed partial class StudioForm
         if (gamePanel is { Visible: true })
         {
             if (toggle && foreground == gamePanel.Handle) { ReturnFromGamePanel(); return; }
-            if (foreground != gamePanel.Handle && IsWindowEnabled(gamePanel.Handle) && !gamePanel.OwnedForms.Any(f => f.Visible)) { gamePanel.Hide(); return; }
+            if (foreground != gamePanel.Handle && IsWindowEnabled(gamePanel.Handle) && !gamePanel.OwnedForms.Any(f => f.Visible)) { panelController.Suspend(); gamePanel.Hide(); return; }
+            if (foreground == gamePanel.Handle && IsWindowEnabled(gamePanel.Handle))
+                gamePanel.HandlePadCommand(panelController.Update(panelXInput.Read(Environment.TickCount64), Environment.TickCount64, false, true));
+            else panelController.Suspend();
             UpdateGamePanel(); return;
         }
-        if (!toggle || !IsGameWindow(foreground) || ModalWindowOpen) return;
+        var buttons = panelXInput.Read(Environment.TickCount64);
+        if(!toggle && buttons==PanelPadButtons.None)
+        {
+            panelController.Update(buttons,Environment.TickCount64,true,false);
+            return;
+        }
+        if (!IsGameWindow(foreground) || ModalWindowOpen) { panelController.Suspend(); return; }
+        var command = panelController.Update(buttons, Environment.TickCount64, true, false);
+        if (!toggle && command != PanelCommand.Open) return;
+        panelController.Suspend();
         gamePanelReturnWindow = foreground; gamePanel ??= CreateGamePanel(); UpdateGamePanel();
-        WindowState = FormWindowState.Minimized; gamePanel.Show(); gamePanel.Activate();
+        WindowState = FormWindowState.Minimized; gamePanel.TopMost=true; gamePanel.Show(); gamePanel.Activate();
     }
     private GamePanelForm CreateGamePanel()
     {
@@ -103,14 +148,19 @@ public sealed partial class StudioForm
     private void ReturnFromGamePanel()
     {
         bool hadFocus = gamePanel is { Visible: true } && GetForegroundWindow() == gamePanel.Handle;
-        f8Held = true; gamePanel?.Hide();
+        f8Held = true; panelController.Suspend(); gamePanel?.Hide();
         if (hadFocus && IsGameWindow(gamePanelReturnWindow)) SetForegroundWindow(gamePanelReturnWindow);
     }
     private async Task PublishForRunningGame(CancellationToken token)
     {
+        if(service.CurrentRadioPlaylist(gameConfigurationPath)!=null)
+        {
+            SetStatus("Selecione uma playlist pronta e pressione X ou Usar no jogo. A troca ocorre na próxima faixa.");
+            return;
+        }
         string path = await service.PublishGameLibraryAsync(token);
         string folder = selectedPlaylist is Guid id ? service.GetGameFolderName(id) : "";
-        SetStatus("Biblioteca pronta em " + path + ". Playlist: " + (string.IsNullOrEmpty(folder) ? "sem faixas prontas" : folder) + ". No jogo: F1 > Audio > Custom music folder > pasta em uso > escolha a subpasta > Use this folder. Depois EA GAMES TRAX X/A. A música atual pode terminar antes da troca.");
+        SetStatus("Biblioteca publicada em " + path + ". Playlist: " + (string.IsNullOrEmpty(folder) ? "sem faixas prontas" : folder) + ". Selecione a playlist e pressione Usar no jogo ou X no controle para solicitar a troca.");
     }
     [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);

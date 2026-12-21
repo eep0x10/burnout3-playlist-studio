@@ -47,6 +47,7 @@ try { await PrelaunchSync.PrepareAsync(new Fake { During = during.Cancel }, null
 catch (OperationCanceledException) { interrupted = true; }
 Check(interrupted, "cancel during sync cannot permit launch");
 await UpdateCoordinatorChecks.Run(Check);
+PanelTests.Run();
 Console.WriteLine($"{passed} app checks passed.");
 
 sealed class Fake : IPrelaunchSyncService

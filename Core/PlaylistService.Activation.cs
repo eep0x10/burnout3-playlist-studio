@@ -112,7 +112,15 @@ public sealed partial class PlaylistService
     }
     public ActivePlaylistStatus GetActiveStatus(string?configPath=null)
     {
-        var active=State(d=>d.Active);if(active==null)return new(null,null,null,false,false,false,true,0,null,"Nenhuma playlist exclusiva foi carregada por este aplicativo.");
+        var active=State(d=>d.Active);
+        if(RadioConfigured(configPath??active?.ConfigPath) && Tuned() is Album live)
+        {
+            var ready=State(d=>d.Playlists.FirstOrDefault(p=>p.Id==live.Id) is Playlist p && ReadyAlbum(p)?.Folder==live.Folder);
+            Version.TryParse(active?.InstalledVersion,out var currentVersion);
+            return new(live.Id,live.Name,RadioPath,true,ready,true,false,live.Songs.Length,currentVersion,
+                ready?"Playlist Studio · "+live.Name+" selecionada. A troca ocorre na próxima faixa.":"A rádio mantém a versão anterior. Atualize a playlist e selecione novamente.");
+        }
+        if(active==null)return new(null,null,null,false,false,false,true,0,null,"Nenhuma playlist exclusiva foi carregada por este aplicativo.");
         bool files=ActiveFilesReady(active);var current=State(d=>d.Playlists.FirstOrDefault(p=>p.Id==active.PlaylistId));
         files=files&&current!=null&&current.Tracks.Select(t=>t.Id).SequenceEqual(active.TrackIds)&&current.Tracks.All(t=>t.Status==TrackStatus.Downloaded&&!t.MetadataDirty&&File.Exists(AudioPath(active.PlaylistId,t.Id))&&SafeFiles.Hash(AudioPath(active.PlaylistId,t.Id))==active.AudioHashes[t.Id]);
         bool match=false;string path=configPath??active.ConfigPath;

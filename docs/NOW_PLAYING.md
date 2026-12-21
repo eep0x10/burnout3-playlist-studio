@@ -10,7 +10,7 @@ The style is inspired by the original track-change banner, using the manager's c
 
 ## Start together with Takedawn (1.1.1+)
 
-Since 1.2.1, this shortcut first waits for the active playlist to synchronize, with a progress/cancel window. In 1.4.0, cancellation stops launch. A failed refresh can offer a verified local copy. An empty library allows first-time setup with F8. A partial remote response requires explicit confirmation. The game itself is never launched by the synchronization window. See [sync behaviour](SYNC.md).
+Since 1.2.1, this shortcut first waits for the active playlist to synchronize, with a progress/cancel window. In 1.4.0, cancellation stops launch. A failed refresh can offer a verified local copy. For 1.5.0 live switching, launch with a ready playlist on local NTFS storage. A partial remote response requires explicit confirmation. The game itself is never launched by the synchronization window. See [sync behaviour](SYNC.md).
 
 In 1.1.3+, click **Criar atalho** in the manager and select `Takedawn.exe`. This creates **Takedawn + Playlist Studio** on your Windows desktop without starting the game. Replacement of an existing shortcut requires confirmation. Use the button again after moving the manager or game. The manual setup below remains available.
 
@@ -39,7 +39,7 @@ For a manager-only shortcut, use `BurnoutPlaylistStudio.exe --minimized --enable
 
 ## Detection boundary
 
-Detection reads file-handle metadata only from Takedawn and compares it with managed MP3 paths in the active export and published Trax folders. No game patch, injected code, process-memory capture, music-byte reading or verbose game logging is required. It does not launch Takedawn or change its settings/saves.
+Detection reads file-handle metadata only from Takedawn and compares it with managed MP3 paths in the active export, RadioSets station and published Trax folders. No game patch, injected code, process-memory capture, music-byte reading or verbose game logging is required. It does not launch Takedawn or change its settings/saves.
 
 The observer polls once per second and requires a stable candidate for at least 750 ms. Short file opens during scanning are ignored; multiple simultaneous candidates suppress notifications rather than selecting one arbitrarily. This can delay a popup by roughly one or two seconds. A file remaining open does not prove audible output or pause state. Reopening the same file after an observed gap permits another notification; a restart entirely between polls may be missed.
 

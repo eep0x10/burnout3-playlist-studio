@@ -74,7 +74,12 @@ public static class PrelaunchSync
             if(result.Failed!=0 || version==null || version<new Version(0,3,1))return result;
             if(!result.AppliedToGame)
                 await Service.ActivatePlaylistAsync(playlistId,configPath,version,cancellationToken,gameExecutable);
-            await Service.PrepareGameLibraryAsync(playlistId,configPath,version,cancellationToken);
+            if(configPath!=null && new DriveInfo(Path.GetPathRoot(Service.DataDirectory)!).DriveFormat=="NTFS")
+            {
+                if(!result.AppliedToGame || Service.CurrentRadioPlaylist(configPath)!=playlistId)
+                    await Service.SwitchRadioAsync(playlistId,configPath,false,cancellationToken);
+            }
+            else await Service.PrepareGameLibraryAsync(playlistId,configPath,version,cancellationToken);
             return result with { AppliedToGame=true, PendingActivation=false };
         }
     }

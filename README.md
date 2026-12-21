@@ -4,40 +4,44 @@
 
 [![Windows portable build](https://github.com/eep0x10/burnout3-playlist-studio/actions/workflows/build.yml/badge.svg)](https://github.com/eep0x10/burnout3-playlist-studio/actions/workflows/build.yml)
 
-**Playlist Studio 1.4.0 • Windows x64 • Takedawn 0.3.1**
+**Playlist Studio 1.5.0 • Windows x64 • Takedawn 0.3.1**
 
-Press **F8** while playing Burnout 3 to create playlists, import links and watch MP3s finish downloading. Pick the soundtrack in the game's own **EA GAMES TRAX** menu.
+Switch your **Burnout 3** playlist from **F8** or an Xbox controller. The next song comes from your selection without opening F1.
 
 [Download the portable ZIP](https://github.com/eep0x10/burnout3-playlist-studio/releases/latest) · [Português brasileiro](README.pt-BR.md) · [Sync guide](docs/SYNC.md) · [Updates](docs/UPDATES.md)
 
-## From desktop to race
-
-1. Extract the **entire ZIP** into a writable folder. Keep `Launch-Takedawn.vbs` beside `BurnoutPlaylistStudio.exe`. The .NET runtime is included.
-2. Open Studio, click **Criar atalho** (Create shortcut) and select your `Takedawn.exe`. To set a starting soundtrack while the game is closed, use **Nova playlist → Importar → Usar no jogo**.
-3. Launch **Takedawn + Playlist Studio** from your desktop. The shortcut syncs the selection before launch, starts Studio minimized and closes it when you exit. You can also start with an empty library.
-
 ## Using the F8 panel
 
-Pause the game and press **F8** with Takedawn in focus. Studio displays a companion window over the game. Opening it does not automatically pause a race.
+**First launch** · Use Takedawn 0.3.1 and a local NTFS drive for Studio. Extract the entire ZIP and keep `Launch-Takedawn.vbs` next to the EXE. With the game closed, open Studio, choose **Nova playlist → Importar** and wait for the tracks to finish. Click **Usar no jogo** (Use in game). Choose **Criar atalho** (Create shortcut) and select `Takedawn.exe`.
 
-| 1 · Pick or create a playlist | 2 · Follow the download |
+**Next time** · Start **Takedawn + Playlist Studio** from the desktop. The shortcut syncs your selection, starts Studio minimized and closes it when you exit. Your 1.4.0 shortcut still works if the paths have stayed the same.
+
+| 1 · Choose a playlist | 2 · Confirm the switch |
 | --- | --- |
-| ![F8 panel showing playlist selection and import controls](docs/screenshots/f8-panel.png) | ![F8 sync progress and cancel button](docs/screenshots/f8-sync.png) |
-| Choose **Nova playlist** (New playlist) or select an existing list at the top. **Importar link / MP3** opens the import dialog. | Paste a public YouTube or Spotify playlist URL, or choose local files. Downloads start automatically. |
+| ![F8 panel with the playlist selector and controller guide](docs/screenshots/f8-panel.png) | ![Panel confirming another playlist for the next track](docs/screenshots/f8-switch.png) |
+| Pause the game and open **F8**. Pick a ready playlist at the top or use **LB / RB**. | Click **Usar no jogo** or press **X**. Return with **Esc** or **B**. Skip the current song in the game to hear the change sooner. |
 
-*The real Portuguese-language panel is shown with demo data outside the game. The ZIP ships with an empty library.*
+### Controller shortcuts
 
-- **Atualizar** refreshes the linked source. Spotify supplies track names and artists. Studio looks for audio on YouTube, so recordings can differ. Incomplete listings preserve missing tracks.
-- **Usar no jogo** prepares a folder and displays its name. **Esc** or **F8** returns to the game. Reopen the panel to check progress.
-- **Remover playlist** asks for confirmation. Cleanup of files in use waits until the game closes. Use the full editor to reorder tracks, edit metadata or correct a match.
+| Action | XInput controller |
+| --- | --- |
+| Open while Takedawn has focus | Hold **Back/View + Y** for **0.6 seconds**, then release |
+| Select the previous or next playlist | **LB / RB** |
+| Apply the selected playlist | **X** |
+| Move focus and activate a button | **D-pad** and **A** |
+| Return to the game | **B** |
 
-### Switch soundtracks while playing
+The panel is a separate window and does not pause the race. Browsing leaves playback unchanged until you confirm. The current song can finish and the new list may start partway through. The game can show cached titles or repeated tracks. Check your selection in the panel.
 
-**Already loaded** — Open **Driver Details → Settings → EA GAMES TRAX**. Press **X** to cycle through soundtracks and **A** to confirm.
+### Add music during a session
 
-**New or changed playlist** — Open **F1 → Audio → Custom music folder**, enter `Trax` and choose the subfolder shown in the panel. Go up one level with `..` if you are already inside another playlist. Confirm **Use this folder**, return to the game and select the soundtrack with **X** and **A** in EA GAMES TRAX. The current song may finish before playback switches.
+Choose **Nova playlist → Importar link / MP3**. Paste a public YouTube or Spotify playlist URL or choose local files. Preparation starts automatically. **Atualizar** refreshes the source. Wait for the playlist to finish, then press **X** to use it. Text and file dialogs may require a keyboard and mouse.
 
-**F8 missing?** Check that Studio is running and try windowed or borderless mode. Starting the game executable alone skips the launcher. Panel focus and race playback still need in-game validation.
+![F8 panel showing sync progress and the cancel button](docs/screenshots/f8-sync.png)
+
+*The screenshots show the actual Portuguese UI with demo data outside the game. Controller tests used simulated input. Fullscreen focus and race playback still need in-game validation.*
+
+**If switching fails**, check that you launched with at least one ready playlist using the combined shortcut. Starting the game EXE alone skips setup. Try windowed or borderless mode if the panel is hidden. Use Takedawn’s manual selection on other file systems.
 
 ## Before each session
 
@@ -45,7 +49,7 @@ Pause the game and press **F8** with Takedawn in focus. Studio displays a compan
 
 Import a playlist URL to keep its source linked. Use **Fonte…** for older lists. Initial setup downloads yt-dlp, FFmpeg, ffprobe and Deno into `tools/` and requires internet and spare disk space. Cancelling stops launch. Partial results require confirmation. If sync fails, Studio can offer to start with a verified local copy.
 
-On Takedawn 0.3.1 the shortcut publishes ready playlists under `data/Trax/`, one soundtrack per folder. Only the selected soundtrack plays. Older revisions remain available while the game uses them. Avoid editing exported MP3s directly because they can share storage with the cache. See [sync limits](docs/SYNC.md).
+Studio maintains one **Playlist Studio** station in `data/RadioSets/`. Its 500 filenames link to cached MP3s on NTFS. Avoid editing these files directly. [How sync works](docs/SYNC.md).
 
 ## Automatic program updates
 
@@ -114,7 +118,7 @@ This is an external, game-style notification, not a patch to the native HUD. It 
 | --- | --- |
 | ![Import sources](docs/screenshots/import.png) | ![Track metadata editor](docs/screenshots/edit-track.png) |
 
-Preparation runs automatically after import and edits. Active soundtrack changes are applied with the game closed. The core also supports managed exports for the traditional multi-soundtrack folder workflow.
+Preparation runs automatically after import and edits. F8 switches ready playlists during play. The core also supports managed exports for the traditional multi-soundtrack folder workflow.
 
 ### Spotify and text imports
 
@@ -146,7 +150,7 @@ Official references: [custom music](https://github.com/xenophobentx/takedawn/blo
 
 Move the EXE and `Launch-Takedawn.vbs` together with `data/` and `tools/`. Prepared audio, lyrics and library state live under `data/`; verified tool receipts live under `tools/`. Installed exports elsewhere do not move automatically.
 
-Settings are backed up before changes. Export reconciliation checks ownership and hashes, preserving unmanaged or manually changed files. Removing tracks/playlists cleans their owned managed audio, lyrics and obsolete exports; local originals are preserved. Active soundtrack changes and cleanup are deferred while Takedawn is running, with unfinished work retained for retry.
+Settings are backed up before changes. Export reconciliation checks ownership and hashes, preserving unmanaged or manually changed files. Removing tracks/playlists cleans their owned managed audio, lyrics and obsolete exports; local originals are preserved. Cleanup of files in use is deferred while Takedawn is running, with unfinished work retained for retry.
 
 Network access is limited to requested operations: YouTube for matches/audio, Spotify for playlist metadata, LRCLIB for lyrics, GitHub/Gyan for tool downloads. There is no project-operated telemetry service. Never share your `data/` folder or account tokens in public issues.
 

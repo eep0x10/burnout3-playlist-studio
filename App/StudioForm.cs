@@ -8,7 +8,7 @@ namespace Burnout3.PlaylistStudio.App;
 public sealed partial class StudioForm : Form
 {
     private readonly PlaylistService service;
-    private readonly string? gameConfigurationPath;
+    private readonly string gameConfigurationPath;
     private readonly string uiSettingsPath;
     private bool automaticUpdates = true, updateHandoff;
     private readonly bool companionSession;
@@ -148,7 +148,13 @@ public sealed partial class StudioForm : Form
     private void RefreshLibrary()
     {
         library = service.GetLibrary(); var toolStatus = service.GetTools(); tools.Text = toolStatus.Ready ? "Ferramentas prontas" : "Preparar ferramentas"; tips.SetToolTip(tools, toolStatus.Ready ? "Ferramentas portáteis disponíveis. Clique para verificar." : "Preparar localmente: " + string.Join(", ", toolStatus.Missing)); create.BackColor = library.Playlists.Count == 0 ? StudioTheme.Orange : StudioTheme.Input; create.ForeColor = library.Playlists.Count == 0 ? StudioTheme.Asphalt : StudioTheme.White; filling = true; playlists.Items.Clear(); foreach (var value in library.Playlists) playlists.Items.Add(new PlaylistItem(value, false));
-        if (!library.Playlists.Any(x => x.Id == selectedPlaylist)) selectedPlaylist = library.Playlists.FirstOrDefault()?.Id;
+        if (!library.Playlists.Any(x => x.Id == selectedPlaylist))
+        {
+            var picked=library.ActivePlaylistId;
+            try { picked=service.CurrentRadioPlaylist(gameConfigurationPath)??picked; }
+            catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or JsonException){ SetStatus("Não foi possível ler a rádio: "+ex.Message); }
+            selectedPlaylist=library.Playlists.FirstOrDefault(p=>p.Id==picked)?.Id??library.Playlists.FirstOrDefault()?.Id;
+        }
         for (int i = 0; i < playlists.Items.Count; i++) if (((PlaylistItem)playlists.Items[i]).Value.Id == selectedPlaylist) playlists.SelectedIndex = i;
         if (audio.HasTrack && library.Playlists.SelectMany(x => x.Tracks).FirstOrDefault(x => x.Id == playingTrack) is { } active) nowPlaying.Text = $"{active.Title}  /  {active.Artist}";
         filling = false; RefreshTracks(); _ = RefreshActivation();
@@ -308,7 +314,24 @@ public sealed partial class StudioForm : Form
     private async Task ActivateSelected()
     {
         if (selectedPlaylist is not Guid id) return;
-        await Run("Preparando playlist para usar no jogo…", async token => { var synchronized = await Synchronize(id, false, token); token.ThrowIfCancellationRequested(); if (GameRunning() || synchronized.AppliedToGame || synchronized.PendingActivation) return; if (!service.GetLibrary().Playlists.First(x => x.Id == id).Tracks.All(IsPrepared)) { SetStatus("Algumas faixas não ficaram prontas. Confira os erros e clique em Atualizar para tentar novamente."); return; } string? executable = takedawnExecutable; var result = await Task.Run(() => service.ActivatePlaylistAsync(id, gameConfigurationPath, null, token, executable), token); SetStatus(result.Message); });
+        if(GameRunning())
+        {
+            await Run("Trocando playlist…",async token =>
+            {
+                if(CurrentPlaylist is not { Tracks.Count: >0 } selected || !selected.Tracks.All(IsPrepared))
+                {
+                    SetStatus("A playlist precisa estar pronta. Use Atualizar e confira as faixas.");
+                    return;
+                }
+                var name=await service.SwitchRadioAsync(id,gameConfigurationPath,true,token);
+                SetStatus($"Selecionada: {name}. A próxima música usará esta playlist. Para ouvir agora, volte ao jogo e pule a faixa atual.");
+            });
+            return;
+        }
+        await Run("Preparando playlist para usar no jogo…", async token => { var synchronized = await Synchronize(id, false, token); token.ThrowIfCancellationRequested(); if (GameRunning() || synchronized.PendingActivation) return; if (!service.GetLibrary().Playlists.First(x => x.Id == id).Tracks.All(IsPrepared)) { SetStatus("Algumas faixas não ficaram prontas. Confira os erros e clique em Atualizar para tentar novamente."); return; } string? executable = takedawnExecutable; if(!synchronized.AppliedToGame)await Task.Run(() => service.ActivatePlaylistAsync(id, gameConfigurationPath, null, token, executable), token);
+            if(service.DetectTakedawn(executable).InstalledVersion>=new Version(0,3,1) && new DriveInfo(Path.GetPathRoot(service.DataDirectory)!).DriveFormat=="NTFS")
+                await service.SwitchRadioAsync(id,gameConfigurationPath,false,token);
+            SetStatus("Playlist preparada para o próximo início."); });
     }
     private async Task LocateTakedawn()
     {

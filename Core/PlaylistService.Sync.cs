@@ -66,6 +66,7 @@ public sealed partial class PlaylistService
             if(processed.Cancelled>0)cancellationToken.ThrowIfCancellationRequested();
         }
         bool applied=false,pending=false;var active=State(d=>d.Active);
+        bool wasRadio=!GameRunning() && configPath!=null && CurrentRadioPlaylist(configPath)==playlistId;
         if(active?.PlaylistId==playlistId)
         {
             pending=true;State(d=>{Find(d,playlistId).PendingActivation=true;return 0;},true);
@@ -81,6 +82,8 @@ public sealed partial class PlaylistService
             }
             else warnings.Add("Takedawn aberto: biblioteca preparada; áudio ativo/configuração preservados até fechar o jogo e atualizar novamente.");
         }
+        if(wasRadio && applied && current.Tracks.Count>0 && !GameRunning())
+            await SwitchRadioAsync(playlistId,configPath!,false,cancellationToken);
         await CleanupPendingAsync(warnings,cancellationToken);
         State(d=>{var p=Find(d,playlistId);p.PendingActivation=pending;p.SyncWarning=string.Join(" ",warnings);return 0;},true);
         return new(added,removed,listing?.Complete??current.LastSyncComplete??true,processed.Succeeded,processed.Failed,applied,pending,warnings);
@@ -135,7 +138,7 @@ public sealed partial class PlaylistService
             using var workerLock=new FileStream(Path.Combine(DataDirectory,".worker.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
             if(GameRunning())throw new InvalidOperationException("Takedawn abriu durante a desativação; aplicação pendente.");var active=State(d=>d.Active);if(active?.PlaylistId!=id)return;
             string path=active.ConfigPath;byte[]?before=File.Exists(path)?File.ReadAllBytes(path):null;string?written=null;
-            if(before!=null)
+            if(before!=null && !(CurrentRadioPlaylist(path) is Guid radioId && radioId!=id))
             {
                 // Only remove keys while their values still identify our exact active export.
                 var status=GetActiveStatus(path);if(!status.ConfigMatches)throw new IOException("Configuração alterada externamente; desativação automática suspensa.");
@@ -164,7 +167,17 @@ public sealed partial class PlaylistService
                 if(DeleteIfOwned(deferred.Path,deferred.Hash,warnings,deferred.Root))State(d=>{d.DeferredFiles.RemoveAll(f=>f.Path.Equals(deferred.Path,StringComparison.OrdinalIgnoreCase));return 0;},true);
             }
             var snapshot=State(d=>(Removals:d.Removals.ToArray(),Exports:d.Exports.ToArray(),Active:d.Active,Deleted:d.DeletedPlaylists.ToHashSet()));
-            if(snapshot.Removals.Length>0||snapshot.Deleted.Count>0)PruneGameLibrary(removedOnly:true);
+            if(snapshot.Removals.Length>0||snapshot.Deleted.Count>0)
+            {
+                PruneGameLibrary(removedOnly:true);
+                if(Tuned() is Album onAir && State(d=>!d.Playlists.Any(p=>p.Id==onAir.Id && p.Tracks.Count>0)) && !GameRunning())
+                {
+                    var link=new DirectoryInfo(RadioPath);
+                    if(link.LinkTarget==RadioTarget(onAir) && link.Attributes.HasFlag(FileAttributes.ReparsePoint))
+                        Directory.Delete(RadioPath); // unlink junction only, never recurse
+                }
+                PruneRadio();
+            }
             foreach(var removal in snapshot.Removals)
             {
                 ct.ThrowIfCancellationRequested();

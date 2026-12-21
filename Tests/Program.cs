@@ -156,6 +156,51 @@ var stopped=new CancellationToken(true);
 try{await trax.PublishGameLibraryAsync(stopped);throw new Exception("Expected cancellation");}catch(OperationCanceledException){}
 Check(File.Exists(source)&&Hash(source)==sourceHash,"Cancellation preserves original MP3");
 
+// Exercise the Windows decoder contract with a real open file, without starting a game.
+var radio=new PlaylistService(Path.Combine(root,"radio-test"),runner,http,tools){GameRunningForTests=()=>false};
+var morning=radio.CreatePlaylist("Morning");var evening=radio.CreatePlaylist("Evening");
+radio.AddTrack(morning.Id,"Morning song","Test");
+radio.AddTrack(evening.Id,"Evening song","Test");radio.AddTrack(evening.Id,"Second song","Test");
+await radio.ProcessPlaylistAsync(morning.Id);await radio.ProcessPlaylistAsync(evening.Id);
+string radioCfg=Path.Combine(root,"radio.toml");
+await radio.ActivatePlaylistAsync(morning.Id,radioCfg,buildVersion);
+await radio.SwitchRadioAsync(morning.Id,radioCfg,false);
+var radioConfig=File.ReadAllBytes(radioCfg);
+Check(radio.VerifyGameSelection(radioCfg) && radio.GetActiveStatus(radioCfg).ConfigMatches,"Live channel verified on disk");
+string slot=Path.Combine(radio.RadioPath,"001.mp3");
+var beforeSwitch=File.ReadAllBytes(slot);
+radio.GameRunningForTests=()=>true;
+using(var open=File.OpenRead(slot))
+{
+    await radio.SwitchRadioAsync(evening.Id,radioCfg,true);
+    Check(radio.GetActiveStatus(radioCfg).PlaylistId==evening.Id,"Panel and library agree on switched playlist");
+    using(var currentReader=File.OpenRead(Path.Combine(radio.RadioPath,"002.mp3")))
+    {
+        var map=radio.GetNowPlayingMap();
+        var seen=PssAudioHandles.Read(Environment.ProcessId,map.Keys);
+        Check(seen.Any(path=>path.EndsWith("002.mp3")),"PSS recognizes the physical slot behind the station junction");
+    }
+    var read=new byte[beforeSwitch.Length];open.ReadExactly(read);
+    Check(read.SequenceEqual(beforeSwitch) && !File.ReadAllBytes(slot).SequenceEqual(read),"Old handle uninterrupted, next open reads new playlist");
+    Check(File.ReadAllBytes(radioCfg).SequenceEqual(radioConfig),"Live switch never writes settings");
+    Check(Hash(slot)==Hash(Path.Combine(radio.RadioPath,"003.mp3")) && Hash(slot)!=Hash(Path.Combine(radio.RadioPath,"500.mp3")),"Different list lengths fill all decoder slots");
+    Check(radio.SelectedGamePlaylist(radioCfg)==evening.Id,"Next launch follows panel choice");
+    var heldMap=radio.GetNowPlayingMap();
+    Check(heldMap.Keys.Any(k=>k.EndsWith("001.mp3")),"Radio song names available to toast");
+    try{await radio.SwitchRadioAsync(morning.Id,radioCfg,true,stopped);throw new Exception("Expected cancellation");}catch(OperationCanceledException){}
+    Check(radio.CurrentRadioPlaylist(radioCfg)==evening.Id,"Cancelled switch leaves current playlist alone");
+    await radio.SwitchRadioAsync(morning.Id,radioCfg,true);
+    Check(File.ReadAllBytes(slot).SequenceEqual(beforeSwitch),"Can switch back to a playing album");
+}
+radio.GameRunningForTests=()=>false;
+await radio.SwitchRadioAsync(evening.Id,radioCfg,false);
+Check(Directory.GetDirectories(Path.GetDirectoryName(radio.RadioPath)!).Length==2,"Obsolete radio links pruned when idle");
+await radio.ActivatePlaylistAsync(evening.Id,radioCfg,buildVersion);
+await radio.SwitchRadioAsync(evening.Id,radioCfg,false);
+await radio.SyncPlaylistAsync(evening.Id,false,radioCfg);
+Check(radio.CurrentRadioPlaylist(radioCfg)==evening.Id,"Closed sync keeps the controller channel configured");
+radio.DeletePlaylist(evening.Id);
+Check(!Directory.Exists(radio.RadioPath) && !File.ReadAllText(radioCfg).Contains("custom_music_dir"),"Deleting station playlist releases links and owned config");
 var broken=Path.Combine(traxRoot,"bad-receipt");
 Directory.CreateDirectory(broken);File.WriteAllText(Path.Combine(broken,".trax.json"),"{");
 Check(trax.SelectedGamePlaylist(cfg)==beta.Id && trax.GetNowPlayingMap().Count>0,"Broken foreign receipt does not break selection or notices");

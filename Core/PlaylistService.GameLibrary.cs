@@ -155,6 +155,7 @@ public sealed partial class PlaylistService
         var library=GetLibrary();
         var fallback=library.Playlists.FirstOrDefault(p=>p.Id==library.ActivePlaylistId && p.Tracks.Count>0)?.Id;
         if(config==null || !File.Exists(config))return fallback;
+        if(CurrentRadioPlaylist(config) is Guid live && library.Playlists.Any(p=>p.Id==live && p.Tracks.Count>0))return live;
         var text=File.ReadAllText(config);
         string Read(string key)=>Regex.Match(text,"(?m)^\\s*"+key+"\\s*=\\s*\"([^\"]*)\"").Groups[1].Value.Replace('/','\\');
         string root=Read("custom_music_dir");
@@ -165,6 +166,7 @@ public sealed partial class PlaylistService
     }
     public bool VerifyGameSelection(string config)
     {
+        if(RadioConfigured(config))return Tuned() is Album a && VerifyRadio(a,CancellationToken.None);
         var active=State(d=>d.Active);
         if(active==null || SelectedGamePlaylist(config)!=active.PlaylistId)return false;
         var text=File.ReadAllText(config);

@@ -4,48 +4,52 @@
 
 [![Compilação Windows](https://github.com/eep0x10/burnout3-playlist-studio/actions/workflows/build.yml/badge.svg)](https://github.com/eep0x10/burnout3-playlist-studio/actions/workflows/build.yml)
 
-**Playlist Studio 1.4.0 • Windows x64 • Takedawn 0.3.1**
+**Playlist Studio 1.5.0 • Windows x64 • Takedawn 0.3.1**
 
-Abra o painel com **F8** durante uma partida de Burnout 3. Crie playlists, importe links e acompanhe o preparo dos MP3s. O próprio jogo reproduz a trilha escolhida no **EA GAMES TRAX**.
+Troque a playlist de **Burnout 3** pelo painel **F8** ou pelo controle Xbox. A próxima música vem da lista escolhida, sem abrir o F1.
 
 [Baixar o portable](https://github.com/eep0x10/burnout3-playlist-studio/releases/latest) · [English](README.md) · [Sincronização](docs/SYNC.md) · [Atualizações](docs/UPDATES.md)
 
-## Do desktop à pista
-
-1. Extraia **todo o ZIP** em uma pasta com permissão de gravação. Mantenha `Launch-Takedawn.vbs` ao lado de `BurnoutPlaylistStudio.exe`. O portable já inclui o runtime .NET.
-2. Abra o Studio, clique em **Criar atalho** e selecione seu `Takedawn.exe`. Para escolher uma trilha inicial, use **Nova playlist → Importar → Usar no jogo** com o jogo fechado.
-3. Abra **Takedawn + Playlist Studio** pelo desktop. O atalho sincroniza a seleção antes da partida, inicia o Studio minimizado e o fecha ao sair do jogo. Também funciona com a biblioteca vazia.
-
 ## Como usar o painel F8
 
-Pause o jogo e pressione **F8** com o Takedawn em primeiro plano. O painel é uma janela do Studio sobre o jogo. Ele não pausa a corrida automaticamente.
+**Primeira partida** · Use o Takedawn 0.3.1 e uma pasta local em disco NTFS para o Studio. Extraia todo o ZIP e mantenha `Launch-Takedawn.vbs` ao lado do EXE. Com o jogo fechado, abra o Studio, escolha **Nova playlist → Importar** e espere as músicas ficarem prontas. Clique em **Usar no jogo**. Em **Criar atalho**, selecione `Takedawn.exe`.
 
-| 1 · Escolha ou crie uma playlist | 2 · Acompanhe a preparação |
+**Nas próximas partidas** · Abra **Takedawn + Playlist Studio** pelo desktop. O atalho sincroniza a seleção, inicia o Studio minimizado e o fecha ao sair do jogo. Se já usa o atalho da versão 1.4.0, pode mantê-lo na mesma pasta.
+
+| 1 · Escolha a playlist | 2 · Confirme a troca |
 | --- | --- |
-| ![Painel F8 com seleção de playlist e comandos de importação](docs/screenshots/f8-panel.png) | ![Sincronização no painel F8 com progresso e opção de cancelar](docs/screenshots/f8-sync.png) |
-| Use **Nova playlist** ou escolha uma lista no topo. **Importar link / MP3** abre o diálogo de importação. | Cole o link de uma playlist pública do YouTube ou Spotify, ou escolha arquivos locais. O download começa automaticamente. |
+| ![Painel F8 com a lista de playlists e a legenda do controle](docs/screenshots/f8-panel.png) | ![Painel confirmando a seleção de outra playlist para a próxima faixa](docs/screenshots/f8-switch.png) |
+| Pause o jogo e abra o painel com **F8**. Selecione uma lista pronta no topo ou use **LB / RB**. | Clique em **Usar no jogo** ou aperte **X**. Volte com **Esc** ou **B**. Para ouvir a mudança já, pule a faixa no jogo. |
 
-*Capturas do painel real com dados de demonstração, fora do jogo. O portable começa sem músicas.*
+### Usar o controle
 
-- **Atualizar** consulta a origem vinculada. O Spotify fornece nomes e artistas. O Studio procura versões no YouTube, que podem ser diferentes da gravação original. Se a lista vier incompleta, as faixas ausentes são preservadas.
-- **Usar no jogo** prepara a pasta e mostra o nome da versão pronta. **Esc** ou **F8** volta ao jogo. Você pode acompanhar a preparação ao abrir o painel de novo.
-- **Remover playlist** pede confirmação. A limpeza dos arquivos em uso espera o jogo fechar. Para reordenar faixas, editar metadados ou corrigir uma versão, abra o editor completo.
+| Ação | Controle XInput |
+| --- | --- |
+| Abrir com o jogo em primeiro plano | Segure **Back/View + Y** por **0,6 s** e solte |
+| Escolher a lista anterior ou seguinte | **LB / RB** |
+| Aplicar a lista escolhida | **X** |
+| Mover o foco e acionar um botão | **Direcional** e **A** |
+| Voltar ao jogo | **B** |
 
-### Como trocar a trilha sem sair do jogo
+O painel é uma janela externa e não pausa a corrida. A seleção só muda ao confirmar. A música atual pode terminar e a nova lista pode começar no meio. O jogo pode mostrar títulos antigos ou faixas repetidas. Confira a escolha no painel.
 
-**Lista já carregada** — Abra **Driver Details → Settings → EA GAMES TRAX**. Pressione **X** até aparecer a playlist e confirme com **A**.
+### Adicionar músicas durante a partida
 
-**Lista nova ou alterada** — Abra **F1 → Audio → Custom music folder**, entre em `Trax` e selecione a subpasta indicada pelo painel. Se já estiver dentro de outra playlist, suba um nível com `..`. Confirme em **Use this folder**, volte ao jogo e selecione a trilha com **X** e **A** no EA GAMES TRAX. A música em andamento pode terminar antes da troca.
+Use **Nova playlist → Importar link / MP3**. Cole a URL de uma playlist pública do YouTube ou Spotify ou escolha arquivos locais. O preparo começa automaticamente. **Atualizar** consulta a origem de novo. Para usar a lista, espere o preparo terminar e pressione **X**. Os diálogos de texto e arquivo podem exigir teclado e mouse.
 
-**F8 não apareceu?** Verifique se o Studio está aberto e experimente o modo janela ou sem bordas. Abrir só o executável do jogo pula o iniciador. O foco do painel e a reprodução durante corridas ainda precisam de validação em jogo.
+![Progresso da sincronização e botão de cancelamento no painel F8](docs/screenshots/f8-sync.png)
 
-## Sincronização antes de jogar
+*Capturas da interface real com dados de demonstração fora do jogo. O controle foi testado com entradas simuladas. O foco em tela cheia e a reprodução em corrida ainda precisam de validação em jogo.*
+
+**Se a troca não funcionar**, confira se iniciou com pelo menos uma lista pronta pelo atalho integrado. Abrir o EXE do jogo sozinho pula a preparação. Se o painel ficar escondido, experimente janela ou janela sem bordas. Em outros sistemas de arquivos, use a seleção manual do Takedawn.
+
+## Antes de jogar
 
 ![Janela de sincronização antes de iniciar o Takedawn](docs/screenshots/prelaunch-sync.png)
 
 Use o link da playlist para manter a origem. Em listas antigas, use **Fonte…**. A primeira preparação baixa yt-dlp, FFmpeg, ffprobe e Deno para `tools/`. É preciso internet e espaço livre. Cancelar interrompe a abertura. Uma resposta parcial pede confirmação. Se a atualização falhar e a cópia local passar na verificação, você pode abrir o jogo com ela.
 
-Na versão 0.3.1 do Takedawn, o atalho organiza as listas prontas em `data/Trax/`, uma trilha por pasta. Apenas a selecionada toca. As revisões anteriores ficam disponíveis enquanto o jogo usa os arquivos. Evite editar os MP3s nessa pasta, pois podem compartilhar dados com o cache. Consulte os [limites de sincronização](docs/SYNC.md).
+O Studio mantém uma estação chamada **Playlist Studio** em `data/RadioSets/`. Os 500 nomes de arquivo apontam para os MP3s do cache por vínculos NTFS. Não edite esses arquivos diretamente. [Como a sincronização funciona](docs/SYNC.md).
 
 ## Atualizações automáticas do programa
 
@@ -141,13 +145,13 @@ Formato de músicas customizadas do Takedawn:
 - Arquivos recebem números para preservar a ordem.
 - Títulos no jogo têm limite de **31 caracteres Latin-1**. A biblioteca mantém os nomes completos.
 - Configurações ficam em `%APPDATA%\Takedawn\settings.toml`. A seleção automática exige **0.2.1+**; o aplicativo detecta a versão antes de configurar esse recurso.
-- Também é possível selecionar a raiz em **F1 → Audio → Custom music folder**.
+- No modo manual, a pasta fica em **F1 → Audio → Custom music folder**. A troca direta pelo painel usa a estação Playlist Studio.
 
 As letras ficam no gerenciador e em `.lrc` / `.txt`. **Não há integração de letras na tela do jogo.** A versão 0.2.0 exige selecionar a playlist no menu a cada execução. Música de split screen e outros modos depende das opções e suporte do próprio jogo.
 
 A sincronização identifica seus arquivos por manifesto e hash, preservando arquivos desconhecidos ou modificados manualmente. Backups ficam em `PlaylistStudio-Backups`, ao lado da raiz de músicas. ROMs e saves não são alterados.
 
-Alterações na playlist ativa geram uma atualização da cópia do jogo quando ele estiver fechado. Exclusões limpam somente arquivos identificados como gerenciados pelo aplicativo; arquivos originais, de terceiros ou alterados manualmente continuam preservados. Trabalho pendente é mantido para nova tentativa.
+A troca pelo painel vale na próxima abertura de faixa. Exclusões limpam somente arquivos identificados como gerenciados pelo aplicativo; arquivos originais, de terceiros ou alterados manualmente continuam preservados. Trabalho pendente é mantido para nova tentativa.
 
 Referências: [músicas customizadas](https://github.com/xenophobentx/takedawn/blob/v0.3.1/docs/custom-music.md), [seleção na inicialização](https://github.com/xenophobentx/takedawn/blob/v0.3.1/src/game/soundtrack_start.h) e [atualizações oficiais](https://github.com/xenophobentx/takedawn/releases).
 

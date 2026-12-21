@@ -4,7 +4,7 @@ Introduzida na versão **1.2.0**. O gerenciador prepara o áudio automaticamente
 
 ## Fluxo recomendado
 
-Na versão 1.4.0, o atalho sincroniza a seleção antes de iniciar o Takedawn. Se a biblioteca estiver vazia, você pode começar pelo F8. Cancelar interrompe a abertura. Uma resposta parcial exige confirmação. Se a sincronização falhar, o Studio pode oferecer a última playlist local verificada.
+Na versão 1.5.0, o atalho sincroniza a seleção antes de iniciar o Takedawn. Com a biblioteca vazia, prepare a primeira lista e abra novamente pelo atalho para habilitar a troca direta. Cancelar interrompe a abertura. Uma resposta parcial exige confirmação. Se a sincronização falhar, o Studio pode oferecer a última playlist local verificada.
 
 O token Spotify opcional permanece somente na sessão da interface; ele não é transferido ao processo de preparação do atalho. Nesse caso, a consulta pública pode ser parcial e pedir confirmação. O atalho pode funcionar com o gerenciador já aberto, mas uma operação concorrente pode ocupar a biblioteca; aguarde sua conclusão e tente novamente. O sincronizador nunca fecha um Takedawn já aberto para aplicar alterações.
 
@@ -46,7 +46,9 @@ Se a playlist ativa ficar vazia ou for removida, a configuração da trilha cust
 
 ## Takedawn aberto e trabalho pendente
 
-Com o Takedawn 0.3.1 aberto, o Studio publica as listas prontas em novas subpastas de `data/Trax/`, sem sobrescrever a pasta em reprodução. Use o [painel F8](../README.pt-BR.md#como-usar-o-painel-f8) e selecione a pasta pelo menu de áudio. A configuração automática e a limpeza das revisões antigas aguardam o jogo fechar. O limite do leitor é de 100 trilhas, 500 músicas por trilha e 20.000 entradas na árvore. Se atingir o limite durante a sessão, reabra pelo atalho para liberar revisões antigas.
+No Takedawn 0.3.1 com a biblioteca em NTFS, o [painel F8](../README.pt-BR.md#como-usar-o-painel-f8) troca a estação sem editar a configuração durante a partida. LB e RB selecionam a playlist. X confirma. A próxima abertura de MP3 lê a lista escolhida. Em discos sem NTFS, a seleção manual por pastas permanece disponível.
+
+O jogo guarda os caminhos na inicialização. O Studio usa uma junção em `data/RadioSets/Playlist Studio` e 500 nomes estáveis vinculados ao áudio local. Em listas menores, os nomes apontam ciclicamente para as mesmas músicas. A ordem pode começar no meio, o modo aleatório pode repetir faixas e os títulos no jogo podem permanecer em cache. Evite editar os vínculos ou copiar a pasta seguindo a junção. A limpeza de versões anteriores aguarda o jogo fechar.
 
 O atalho integrado continua abrindo o gerenciador minimizado e fechando-o ao sair do Takedawn. Esse encerramento cancela operações em andamento com limpeza; uma atualização remota incompleta não autoriza apagar músicas.
 
@@ -56,4 +58,4 @@ Feche o gerenciador e faça uma cópia da sua pasta `data` antes de atualizar. E
 
 ## English overview
 
-Import a playlist URL to retain its source. Imports and local edits prepare audio automatically. **Atualizar** refreshes that source; **Usar no jogo** chooses the active game soundtrack. Use **Fonte…** to link older libraries or supply an optional session-only authorized Spotify token. Complete source snapshots reconcile deletions/order; partial public Spotify responses never authorize absence-based deletion. Only owned managed files are cleaned up, never local originals. F8 publishes new folders while the game runs. Select one through F1 → Audio → Custom music folder and confirm it in EA GAMES TRAX. Cleanup waits until the game closes.
+Import a playlist URL to retain its source. Imports and local edits prepare audio automatically. **Atualizar** refreshes that source; **Usar no jogo** chooses the active game soundtrack. Use **Fonte…** to link older libraries or supply an optional session-only authorized Spotify token. Complete source snapshots reconcile deletions/order; partial public Spotify responses never authorize absence-based deletion. Only owned managed files are cleaned up, never local originals. On local NTFS storage, use LB/RB to browse and X to switch the station for the next track. See the [F8 panel guide](../README.md#using-the-f8-panel).

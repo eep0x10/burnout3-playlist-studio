@@ -1,5 +1,12 @@
 # Verificação das versões
 
+## 1.5.0 — troca direta e controle
+
+- Passaram 137 verificações do núcleo, 34 do aplicativo e 24 de comandos simulados do controle.
+- Um leitor aberto continuou lendo o arquivo anterior enquanto a próxima abertura do mesmo caminho recebeu áudio da nova playlist. Também foram testados tamanhos de lista diferentes, cancelamento, seleção persistida e detecção de faixa.
+- As capturas mostram o painel WinForms com dados de demonstração. Testes em corrida e com controle físico seguem pendentes.
+
+
 ## 1.4.0 — painel F8 e múltiplas trilhas
 
 - Windows x64 com .NET 10. Passaram 124 verificações do núcleo, 34 do aplicativo e 67 do atualizador. Os testes incluem duas playlists com o mesmo nome, seleção persistida, preservação da versão em uso, cancelamento, recibo inválido e detecção de MP3 alterado sem mudança de tamanho.
