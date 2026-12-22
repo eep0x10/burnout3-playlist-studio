@@ -4,7 +4,7 @@
 
 [![Windows portable build](https://github.com/eep0x10/burnout3-playlist-studio/actions/workflows/build.yml/badge.svg)](https://github.com/eep0x10/burnout3-playlist-studio/actions/workflows/build.yml)
 
-**Playlist Studio 1.5.0 • Windows x64 • Takedawn 0.3.1**
+**Playlist Studio 1.5.2 • Windows x64 • Takedawn 0.3.1**
 
 Switch your **Burnout 3** playlist from **F8** or an Xbox controller. The next song comes from your selection without opening F1.
 
@@ -16,10 +16,15 @@ Switch your **Burnout 3** playlist from **F8** or an Xbox controller. The next s
 
 **Next time** · Start **Takedawn + Playlist Studio** from the desktop. The shortcut syncs your selection, starts Studio minimized and closes it when you exit. Your 1.4.0 shortcut still works if the paths have stayed the same.
 
-| 1 · Choose a playlist | 2 · Confirm the switch |
-| --- | --- |
-| ![F8 panel with the playlist selector and controller guide](docs/screenshots/f8-panel.png) | ![Panel confirming another playlist for the next track](docs/screenshots/f8-switch.png) |
-| Pause the game and open **F8**. Pick a ready playlist at the top or use **LB / RB**. | Click **Usar no jogo** or press **X**. Return with **Esc** or **B**. Skip the current song in the game to hear the change sooner. |
+### Switch playlists without opening F1
+
+Pause the race and tap **F8**. The panel stays open until you return to the game or switch apps. In 1.5.2, holding F8 counts as a single press.
+
+![F8 panel showing Midnight Run, 12 tracks, LB and RB selectors and the orange Usar no jogo button](docs/screenshots/f8-panel.png)
+
+1. Use **LB / RB** or click the arrows to browse ready playlists. Click the name or press **Enter** with the selector focused to open the full list.
+2. Press **X** or click **Usar no jogo** (Use in game). Look for confirmation below the buttons. Browsing alone keeps the current soundtrack.
+3. Return with **B**, **Esc** or another tap of **F8**. The switch takes effect on the next track. Skip the current song in the game to hear the change sooner.
 
 ### Controller shortcuts
 
@@ -28,14 +33,17 @@ Switch your **Burnout 3** playlist from **F8** or an Xbox controller. The next s
 | Open while Takedawn has focus | Hold **Back/View + Y** for **0.6 seconds**, then release |
 | Select the previous or next playlist | **LB / RB** |
 | Apply the selected playlist | **X** |
-| Move focus and activate a button | **D-pad** and **A** |
+| Move focus between buttons | **D-pad** |
+| Confirm | **A** activates the focused button. On the selector, the first press moves focus to **Usar no jogo** |
 | Return to the game | **B** |
 
-The panel is a separate window and does not pause the race. Browsing leaves playback unchanged until you confirm. The current song can finish and the new list may start partway through. The game can show cached titles or repeated tracks. Check your selection in the panel.
+![Confirmation that Road Rage with 18 tracks will take over on the next song](docs/screenshots/f8-switch.png)
+
+The panel is a separate window and does not pause the race. The new list may start partway through. The game can show cached titles or repeated tracks. Check your selection in the panel.
 
 ### Add music during a session
 
-Choose **Nova playlist → Importar link / MP3**. Paste a public YouTube or Spotify playlist URL or choose local files. Preparation starts automatically. **Atualizar** refreshes the source. Wait for the playlist to finish, then press **X** to use it. Text and file dialogs may require a keyboard and mouse.
+Choose **Nova → Importar**. Paste a public YouTube or Spotify playlist URL or choose local files. Preparation starts automatically. **Atualizar** refreshes the source. Wait for the playlist to finish, then press **X** to use it. Text and file dialogs may require a keyboard and mouse.
 
 ![F8 panel showing sync progress and the cancel button](docs/screenshots/f8-sync.png)
 

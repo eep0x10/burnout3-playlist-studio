@@ -4,7 +4,7 @@
 
 [![Compilação Windows](https://github.com/eep0x10/burnout3-playlist-studio/actions/workflows/build.yml/badge.svg)](https://github.com/eep0x10/burnout3-playlist-studio/actions/workflows/build.yml)
 
-**Playlist Studio 1.5.0 • Windows x64 • Takedawn 0.3.1**
+**Playlist Studio 1.5.2 • Windows x64 • Takedawn 0.3.1**
 
 Troque a playlist de **Burnout 3** pelo painel **F8** ou pelo controle Xbox. A próxima música vem da lista escolhida, sem abrir o F1.
 
@@ -16,10 +16,15 @@ Troque a playlist de **Burnout 3** pelo painel **F8** ou pelo controle Xbox. A p
 
 **Nas próximas partidas** · Abra **Takedawn + Playlist Studio** pelo desktop. O atalho sincroniza a seleção, inicia o Studio minimizado e o fecha ao sair do jogo. Se já usa o atalho da versão 1.4.0, pode mantê-lo na mesma pasta.
 
-| 1 · Escolha a playlist | 2 · Confirme a troca |
-| --- | --- |
-| ![Painel F8 com a lista de playlists e a legenda do controle](docs/screenshots/f8-panel.png) | ![Painel confirmando a seleção de outra playlist para a próxima faixa](docs/screenshots/f8-switch.png) |
-| Pause o jogo e abra o painel com **F8**. Selecione uma lista pronta no topo ou use **LB / RB**. | Clique em **Usar no jogo** ou aperte **X**. Volte com **Esc** ou **B**. Para ouvir a mudança já, pule a faixa no jogo. |
+### Trocar de playlist sem abrir o F1
+
+Pause a corrida e toque em **F8**. O painel fica aberto até você voltar ao jogo ou mudar de aplicativo. Na versão 1.5.2, segurar F8 conta como um único toque.
+
+![Painel F8 com Midnight Run, 12 faixas, seletor LB e RB e botão laranja Usar no jogo](docs/screenshots/f8-panel.png)
+
+1. Use **LB / RB** ou clique nas setas para escolher uma playlist pronta. Para ver a lista completa, clique no nome ou pressione **Enter** com o seletor em foco.
+2. Pressione **X** ou clique em **Usar no jogo**. Confira a confirmação abaixo dos botões. Só navegar pelas playlists mantém a trilha atual.
+3. Volte com **B**, **Esc** ou outro toque em **F8**. A troca vale na próxima faixa. Pule a música atual no jogo se quiser ouvir a nova lista já.
 
 ### Usar o controle
 
@@ -28,14 +33,17 @@ Troque a playlist de **Burnout 3** pelo painel **F8** ou pelo controle Xbox. A p
 | Abrir com o jogo em primeiro plano | Segure **Back/View + Y** por **0,6 s** e solte |
 | Escolher a lista anterior ou seguinte | **LB / RB** |
 | Aplicar a lista escolhida | **X** |
-| Mover o foco e acionar um botão | **Direcional** e **A** |
+| Mover o foco entre os botões | **Direcional** |
+| Confirmar | **A** aciona o botão em foco. No seletor, o primeiro toque leva a **Usar no jogo** |
 | Voltar ao jogo | **B** |
 
-O painel é uma janela externa e não pausa a corrida. A seleção só muda ao confirmar. A música atual pode terminar e a nova lista pode começar no meio. O jogo pode mostrar títulos antigos ou faixas repetidas. Confira a escolha no painel.
+![Confirmação da troca para Road Rage, com 18 faixas, na próxima música](docs/screenshots/f8-switch.png)
+
+O painel é uma janela externa e não pausa a corrida. A nova lista pode começar no meio. O jogo pode mostrar títulos antigos ou repetir faixas. Confira a escolha no painel.
 
 ### Adicionar músicas durante a partida
 
-Use **Nova playlist → Importar link / MP3**. Cole a URL de uma playlist pública do YouTube ou Spotify ou escolha arquivos locais. O preparo começa automaticamente. **Atualizar** consulta a origem de novo. Para usar a lista, espere o preparo terminar e pressione **X**. Os diálogos de texto e arquivo podem exigir teclado e mouse.
+Use **Nova → Importar**. Cole a URL de uma playlist pública do YouTube ou Spotify ou escolha arquivos locais. O preparo começa automaticamente. **Atualizar** consulta a origem de novo. Para usar a lista, espere o preparo terminar e pressione **X**. Os diálogos de texto e arquivo podem exigir teclado e mouse.
 
 ![Progresso da sincronização e botão de cancelamento no painel F8](docs/screenshots/f8-sync.png)
 

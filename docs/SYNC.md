@@ -4,7 +4,7 @@ Introduzida na versão **1.2.0**. O gerenciador prepara o áudio automaticamente
 
 ## Fluxo recomendado
 
-Na versão 1.5.0, o atalho sincroniza a seleção antes de iniciar o Takedawn. Com a biblioteca vazia, prepare a primeira lista e abra novamente pelo atalho para habilitar a troca direta. Cancelar interrompe a abertura. Uma resposta parcial exige confirmação. Se a sincronização falhar, o Studio pode oferecer a última playlist local verificada.
+Desde a versão 1.5.0, o atalho sincroniza a seleção antes de iniciar o Takedawn. Com a biblioteca vazia, prepare a primeira lista e abra novamente pelo atalho para habilitar a troca direta. Cancelar interrompe a abertura. Uma resposta parcial exige confirmação. Se a sincronização falhar, o Studio pode oferecer a última playlist local verificada.
 
 O token Spotify opcional permanece somente na sessão da interface; ele não é transferido ao processo de preparação do atalho. Nesse caso, a consulta pública pode ser parcial e pedir confirmação. O atalho pode funcionar com o gerenciador já aberto, mas uma operação concorrente pode ocupar a biblioteca; aguarde sua conclusão e tente novamente. O sincronizador nunca fecha um Takedawn já aberto para aplicar alterações.
 

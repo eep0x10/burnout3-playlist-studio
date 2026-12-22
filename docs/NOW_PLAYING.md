@@ -10,7 +10,7 @@ The style is inspired by the original track-change banner, using the manager's c
 
 ## Start together with Takedawn (1.1.1+)
 
-Since 1.2.1, this shortcut first waits for the active playlist to synchronize, with a progress/cancel window. In 1.4.0, cancellation stops launch. A failed refresh can offer a verified local copy. For 1.5.0 live switching, launch with a ready playlist on local NTFS storage. A partial remote response requires explicit confirmation. The game itself is never launched by the synchronization window. See [sync behaviour](SYNC.md).
+Since 1.2.1, this shortcut first waits for the active playlist to synchronize, with a progress/cancel window. In 1.4.0, cancellation stops launch. A failed refresh can offer a verified local copy. For live switching in 1.5.0 and later, launch with a ready playlist on local NTFS storage. A partial remote response requires explicit confirmation. The game itself is never launched by the synchronization window. See [sync behaviour](SYNC.md).
 
 In 1.1.3+, click **Criar atalho** in the manager and select `Takedawn.exe`. This creates **Takedawn + Playlist Studio** on your Windows desktop without starting the game. Replacement of an existing shortcut requires confirmation. Use the button again after moving the manager or game. The manual setup below remains available.
 

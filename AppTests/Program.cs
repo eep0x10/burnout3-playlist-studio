@@ -48,6 +48,7 @@ catch (OperationCanceledException) { interrupted = true; }
 Check(interrupted, "cancel during sync cannot permit launch");
 await UpdateCoordinatorChecks.Run(Check);
 PanelTests.Run();
+PanelVisibilityTests.Run();
 Console.WriteLine($"{passed} app checks passed.");
 
 sealed class Fake : IPrelaunchSyncService

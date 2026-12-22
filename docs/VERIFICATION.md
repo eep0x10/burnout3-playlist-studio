@@ -1,5 +1,11 @@
 # Verificação das versões
 
+## 1.5.2 — painel F8 e navegação
+
+- Passaram 137 verificações do núcleo, 34 do aplicativo, 24 do controle, 36 de visibilidade e 67 do atualizador.
+- O painel WinForms foi verificado em 96 e 288 DPI com dados de demonstração. Os testes simularam repetição de F8, perda transitória de foco, seleção, confirmação e cancelamento.
+- A validação em corrida e com controle físico continua pendente.
+
 ## 1.5.0 — troca direta e controle
 
 - Passaram 137 verificações do núcleo, 34 do aplicativo e 24 de comandos simulados do controle.
